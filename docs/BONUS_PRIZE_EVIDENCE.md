@@ -1,13 +1,19 @@
 # Bonus prize evidence
 
-VERIFIED means seen working on the live demo site. The last column says which version.
+Statuses are explained in [PRODUCTION_VERIFICATION.md](PRODUCTION_VERIFICATION.md).
 
-| Target | Status | What works | Evidence | Seen in |
-|---|---|---|---|---|
-| **Best Agents**: assignable agent | VERIFIED | Assigned from the Assignee field, waits for people, survives a restart, creates Jira work on approval, updates the decision from a result, can be stopped | `evidence/m8/`, `evidence/m10/agent-mentions-earlier-finding.jpg`, `evidence/m13/production-agent.jpg` | Development in full; production: assignment and answer |
-| Best Agents: Rovo suggestions | VERIFIED | Rovo proposes options, explanations and tests from connected work; people confirm them and give every number | `evidence/m4/`, `evidence/m6/`, `evidence/m13/` | Both |
-| **Atlassian MCP** | VERIFIED | Four read-only tools, all called by a real MCP client signed in as a Jira user | `evidence/m11/live-client-calls.txt` | Development |
-| **Teamwork Graph** | VERIFIED | Related work found through the graph appears as evidence with its reason, and merges with Jira's own links. Lookups run inside Forge and are never sent to the outside agent | `evidence/m3/three-sources-live.jpg` | Development |
-| Teamwork Graph: goals | PENDING | Tested in code only; the site's "Atlassian Home for Jira Cloud" app is switched off | - | - |
-| **Marketplace** | NOT IMPLEMENTED | Needs a listing and the owner's approval | - | - |
-| "Runs on Atlassian" badge | NOT IMPLEMENTED | Not eligible, because the assignable agent uses a host outside Forge | - | - |
+| Prize | Status | Implementation | Evidence |
+|---|---|---|---|
+| **Best Agents**: assignable agent | VERIFIED IN PRODUCTION | `rovo:agentConnector` over A2A. Recommends a test, waits for approval, creates Jira work, takes a result. `apps/remote-agent/`, `apps/forge/src/agent/` | `evidence/final/agent-approved-production.jpg`, `agent-jira-work-production.jpg`, `evidence/m8/` |
+| **Best Agents**: Rovo agent and actions | VERIFIED IN PRODUCTION | `rovo:agent` with `action` modules. Suggests options, explanations and tests; people confirm | Demo video, `evidence/m13/` |
+| **Atlassian MCP** | VERIFIED IN PRODUCTION | `rovo:mcp` with four read-only tools. `apps/forge/src/mcp/` | `evidence/final/mcp-production-calls.txt` |
+| **Teamwork Graph** | VERIFIED IN PRODUCTION | Uses graph data as evidence, as the signed-in user. `apps/forge/src/context/graph.ts` | `evidence/final/teamwork-graph-production.jpg` |
+| Teamwork Graph: goals | AUTOMATED TEST ONLY | Same query | - |
+| **Marketplace** | BLOCKED | No listing. Needs the owner's approval, and probably a separate app registration, because a submitted app can no longer be shared by link | - |
+
+## Limits
+- The agent needs a host outside Forge, so the app is not eligible for "Runs on Atlassian".
+- The agent's result reply ("yes", "no") was used live in development. In production the result was recorded in the panel.
+- Graph data is never sent to the outside agent.
+- MCP tools are off on each new site until an administrator turns them on.
+- One submission can win at most one main prize and one bonus prize.

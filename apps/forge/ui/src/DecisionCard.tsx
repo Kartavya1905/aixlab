@@ -1,7 +1,7 @@
 import type { Decision, Experiment } from '../../src/domain/types';
 import type { Analysis } from '../../src/engine/analysis';
 import type { Advice } from '../../src/engine/experiment';
-import { plain } from '../../src/domain/text';
+import { plain, shares } from '../../src/domain/text';
 import { percent, points } from './format';
 
 export function DecisionCard({ decision, analysis, advice, experiments, onEdit, onExperiments }: {
@@ -12,6 +12,8 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
   const explanation = (id: string) => decision.hypotheses.find((h) => h.id === id)!.statement;
   const best = action(analysis.bestActionId);
   const top = analysis.unknowns[0];
+  const likely = shares(advice?.plan.map((p) => p.probability) ?? []);
+  const priors = shares(decision.hypotheses.map((h) => h.prior));
   const pair = decision.hypotheses.length === 2;
   const chosen = experiments.find((e) => e.id === advice?.experimentId);
   const active = experiments.find((e) => e.status === 'approved' || e.status === 'running');
@@ -32,8 +34,8 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
         {top && actNow && <p>Further experimentation is not worth the cost: every test you compared costs more than it would teach you.</p>}
         {chosen && advice && (
           <ul>
-            {advice.plan.map((p) => (
-              <li key={p.outcomeId}>{p.outcomeId === 'yes' ? `If you see “${plain(chosen.design.yesResult)}”` : 'If you do not'} ({percent(p.probability)} likely): <strong>{action(p.actionId)}</strong></li>
+            {advice.plan.map((p, i) => (
+              <li key={p.outcomeId}>{p.outcomeId === 'yes' ? `If you see “${plain(chosen.design.yesResult)}”` : 'If you do not'} ({likely[i]} likely): <strong>{action(p.actionId)}</strong></li>
             ))}
           </ul>
         )}
@@ -58,7 +60,7 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
         <p className="muted">Every number comes from your team's estimates, not from AI and not from measurements.</p>
         <div className="table">
           <table>
-            <thead><tr><th scope="col">Option</th>{decision.hypotheses.map((h) => <th scope="col" key={h.id}>If true: {plain(h.statement)} ({percent(h.prior)} likely)</th>)}<th scope="col">Average</th></tr></thead>
+            <thead><tr><th scope="col">Option</th>{decision.hypotheses.map((h, i) => <th scope="col" key={h.id}>If true: {plain(h.statement)} ({priors[i]} likely)</th>)}<th scope="col">Average</th></tr></thead>
             <tbody>
               {analysis.ranking.map(({ actionId, utility }) => (
                 <tr key={actionId}>

@@ -10,3 +10,15 @@
 
 ## What is not new
 Expected utility, Bayes' rule and value of information are established methods, and we do not claim them. The contribution is putting them inside everyday Jira work, tied to real evidence, approval, work items and reusable findings.
+
+## How it differs
+| Kind of tool | What it answers | What AIxLab adds |
+|---|---|---|
+| AI assistants | "What do we know about this?" | Which missing answer could change the choice |
+| Work item summaries | "What happened here?" | What to learn next, or that nothing more is needed |
+| Workflow automation | "Do this step when that happens" | Whether the step is worth doing before it is created |
+| Incident tools | "What broke, and who is on it?" | A choice between explanations before acting on one |
+| Experiment dashboards | "What did the test show?" | Whether to run the test at all, and what each result would change |
+| Project management | "Who does what, by when?" | Why this work comes first |
+
+This compares common kinds of tools, not specific products.

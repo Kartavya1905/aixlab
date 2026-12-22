@@ -1,5 +1,6 @@
 // Real MCP client check. Lists AIxLab's tools through Atlassian's MCP server and calls each one.
-// Usage: node scripts/mcp-check.mjs TD-4   (prints a sign-in address to open in Chrome)
+// Usage: node scripts/mcp-check.mjs TD-23 [explanation to look up]   (prints a sign-in address to open in Chrome)
+// Checks the production tools. Add --development to check the development ones.
 // The access token stays in memory and is never printed or saved.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -14,7 +15,8 @@ const { UnauthorizedError } = await load('client/auth.js');
 const ENDPOINT = new URL('https://mcp.atlassian.com/forge/ed88260e-efd1-49be-9c8c-72747f74b035');
 const PORT = 5192;
 const redirectUrl = `http://localhost:${PORT}/callback`;
-const issueKey = process.argv[2] ?? 'TD-4';
+const development = process.argv.includes('--development');
+const [issueKey = 'TD-23', explanation = 'Requests are sent back because of missing details'] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 
 const state = crypto.randomUUID();
 const code = new Promise((resolve, reject) => {
@@ -59,10 +61,14 @@ const connect = async () => {
 const client = await connect();
 const { tools } = await client.listTools();
 console.log('Tools:', tools.map((t) => t.name).join(', '));
-for (const tool of tools) {
-  const args = tool.inputSchema.properties?.explanation ? { explanation: 'The onboarding process length causes abandonment' } : { issueKey };
+const chosen = tools.filter((t) => t.name.endsWith('_development') === development);
+if (chosen.length === 0) throw new Error('No AIxLab tools for this environment. Has an administrator switched them on?');
+// Every tool once, then one deliberately wrong work item key.
+const calls = chosen.map((tool) => [tool, tool.inputSchema.properties?.explanation ? { explanation } : { issueKey }]);
+calls.push([chosen.find((t) => t.inputSchema.properties?.issueKey), { issueKey: 'NOPE-999999' }]);
+for (const [tool, args] of calls) {
   const started = Date.now();
   const result = await client.callTool({ name: tool.name, arguments: args });
-  console.log(`\n${tool.name} (${Date.now() - started} ms)${result.isError ? ' ERROR' : ''}\n${result.content.map((c) => c.text ?? `[${c.type}]`).join('\n')}`);
+  console.log(`\n${tool.name} ${JSON.stringify(args)} (${Date.now() - started} ms)${result.isError ? ' ERROR' : ''}\n${result.content.map((c) => c.text ?? `[${c.type}]`).join('\n')}`);
 }
 await client.close();

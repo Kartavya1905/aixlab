@@ -1,7 +1,7 @@
 // Agent coordinator: what the assigned agent says and accepts at each point of the workflow.
 // Everything is worked out from the saved decision, so the agent and the panel can never disagree.
 import type { Decision, Experiment } from '../domain/types';
-import { plain } from '../domain/text';
+import { plain, shares } from '../domain/text';
 import type { Analysis } from '../engine/analysis';
 import type { Advice } from '../engine/experiment';
 
@@ -11,7 +11,6 @@ export interface Step { stage: Stage; text: string; experiment?: Experiment }
 export type Command = { kind: 'stop' } | { kind: 'approve' } | { kind: 'decline' } | { kind: 'result'; outcome: 'yes' | 'no' | 'inconclusive'; synthetic: boolean };
 
 const PANEL = 'the AIxLab panel on this work item';
-const percent = (p: number) => `${Math.round(p * 100)}%`;
 
 export function nextStep({ decision, analysis, experiments, advice }: Situation): Step {
   if (!decision?.confirmed) {
@@ -46,11 +45,12 @@ export function nextStep({ decision, analysis, experiments, advice }: Situation)
     if (learned) return { stage: 'done', text: `${lesson}**Best choice now: ${best}.** You can compare another test in ${PANEL}.` };
     return { stage: 'find-test', text: `**Best choice today: ${best}.** One open question could change that. Add a test and its estimates in ${PANEL}, then reply **continue** here.` };
   }
+  const likely = shares(advice.plan.map((p) => p.probability));
   return {
     stage: 'approve', experiment: chosen,
     text: [
       `${lesson}**I recommend one small test first: ${chosen.design.name}.**`, chosen.design.method,
-      advice.plan.map((p) => `- ${p.outcomeId === 'yes' ? `If you see “${plain(chosen.design.yesResult)}”` : 'If you do not'} (${percent(p.probability)} likely): ${action(p.actionId)}`).join('\n'),
+      advice.plan.map((p, i) => `- ${p.outcomeId === 'yes' ? `If you see “${plain(chosen.design.yesResult)}”` : 'If you do not'} (${likely[i]} likely): ${action(p.actionId)}`).join('\n'),
       'Reply **approve** and I will create the Jira work items for it. Reply **decline** to act without testing.',
     ].join('\n\n'),
   };

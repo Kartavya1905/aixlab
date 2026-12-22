@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Decision, Experiment, Finding } from '../src/domain/types';
 import { bestAction, priorBeliefs, valueExperiment, type Candidate } from '../src/engine/decision';
 import { basisOf, CAUSAL_LIMITS, compare, recommend } from '../src/engine/experiment';
+import { shares } from '../src/domain/text';
 import { assessReuse, matchFindings } from '../src/engine/finding';
 import { nextStep, parseReply } from '../src/agent/coordinator';
 
@@ -124,5 +125,14 @@ describe('agent replies', () => {
   });
   it('asks for set-up before anything else', () => {
     expect(nextStep({ decision: null, analysis: null, experiments: [], advice: null }).stage).toBe('set-up');
+  });
+});
+
+describe('shares', () => {
+  it('shows parts of a whole that always add up to 100', () => {
+    expect(shares([0.475, 0.525])).toEqual(['48%', '52%']);
+    expect(shares([1 / 3, 1 / 3, 1 / 3])).toEqual(['34%', '33%', '33%']);
+    expect(shares([0.85, 0.15])).toEqual(['85%', '15%']);
+    expect(shares([])).toEqual([]);
   });
 });
