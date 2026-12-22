@@ -1,0 +1,19 @@
+{
+  "summary": "Improve activation before launch",
+  "evidence": [
+    { "id": "jira:2", "title": "DEMO-2: New user interviews (synthetic)", "url": "https://example.invalid/2" },
+    { "id": "jira:3", "title": "DEMO-3: Signup drop-off report (synthetic)", "url": "https://example.invalid/3" }
+  ],
+  "proposal": {
+    "objective": "More new users reach their first useful result before launch",
+    "actions": ["Shorten the onboarding steps", "Explain the value more clearly"],
+    "hypotheses": [
+      { "statement": "Onboarding has too many steps", "prediction": "People stop part way through setup", "observable": "Drop-off at each step", "assumptions": ["People want the product"], "supporting": ["jira:3"], "conflicting": [] },
+      { "statement": "People do not see why the product helps them", "prediction": "People leave before setup starts", "observable": "What new users say in interviews", "assumptions": [], "supporting": ["jira:2"], "conflicting": [] }
+    ]
+  },
+  "tests": [
+    { "kind": "interview", "name": "Talk to five people who left", "method": "Call five people who stopped during setup and ask what made them stop.", "audience": "People who left in the last month", "measure": "How many say setup was too long", "yesResult": "Three or more say setup was too long" },
+    { "kind": "controlled", "name": "Try a shorter setup", "method": "Show half of new users a setup with fewer steps, chosen at random.", "audience": "New signups for two weeks", "measure": "Share who finish setup", "yesResult": "More people finish the shorter setup" }
+  ]
+}

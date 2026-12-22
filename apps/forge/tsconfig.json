@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2023", "module": "ESNext", "moduleResolution": "Bundler",
     "lib": ["ES2023", "DOM"], "jsx": "react-jsx",
-    "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true
+    "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true, "resolveJsonModule": true
   },
-  "include": ["src", "test", "ui/src"]
+  "include": ["src", "test", "ui/src", "ui/dev"]
 }

@@ -1,5 +1,4 @@
 // Application service: use cases with injected adapters, so they are testable without Forge.
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { analyse } from './engine/analysis';
 import { basisOf, compare } from './engine/experiment';
@@ -112,7 +111,7 @@ export async function saveProposal(deps: Deps, issueRef: string, raw: string): P
 
   const current = await startDecision(deps, issue.id);
   const at = deps.now().toISOString();
-  await deps.repo.apply({ id: randomUUID(), actor: deps.actor, action: 'suggested', at, decisionId: current.id },
+  await deps.repo.apply({ id: crypto.randomUUID(), actor: deps.actor, action: 'suggested', at, decisionId: current.id },
     [{ entity: 'decision', record: { ...current, proposal: parsed.data, updatedAt: at } }]);
   return { saved: true, workItem: issue.key };
 }
@@ -206,7 +205,7 @@ export async function saveDesigns(deps: Deps, issueRef: string, raw: string): Pr
   const fresh = parsed.data.filter(isNew);
   if (!fresh.length) return { saved: false, problems: ['These tests are already listed'] };
   if (listed.length + fresh.length > MAX_EXPERIMENTS) return { saved: false, problems: [`Only ${MAX_EXPERIMENTS} tests can be compared at once`] };
-  await addDesigns(deps, decision, fresh, 'rovo', randomUUID());
+  await addDesigns(deps, decision, fresh, 'rovo', crypto.randomUUID());
   return { saved: true, workItem: issue.key };
 }
 

@@ -1,46 +1,63 @@
-import type { Decision } from '../../src/domain/types';
+import type { Decision, Experiment } from '../../src/domain/types';
 import type { Analysis } from '../../src/engine/analysis';
+import type { Advice } from '../../src/engine/experiment';
 import { percent, points } from './format';
 
-export function DecisionCard({ decision, analysis, onEdit }: { decision: Decision; analysis: Analysis; onEdit: (what: 'options' | 'numbers') => void }) {
+export function DecisionCard({ decision, analysis, advice, experiments, onEdit, onExperiments }: {
+  decision: Decision; analysis: Analysis; advice: Advice | null; experiments: Experiment[];
+  onEdit: (what: 'options' | 'numbers') => void; onExperiments: () => void;
+}) {
   const action = (id: string) => decision.actions.find((a) => a.id === id)!.name;
   const explanation = (id: string) => decision.hypotheses.find((h) => h.id === id)!.statement;
+  const best = action(analysis.bestActionId);
   const top = analysis.unknowns[0];
   const pair = decision.hypotheses.length === 2;
+  const chosen = experiments.find((e) => e.id === advice?.experimentId);
+  const actNow = !top || advice?.kind === 'act-now';
 
   return (
     <>
-      <section className="card">
-        <h3>Best choice with what you know today</h3>
-        <p className="answer">{action(analysis.bestActionId)}</p>
-        {top ? (
+      <section className="card" aria-label="Recommendation">
+        <p className="label">{actNow ? 'Act now' : chosen ? 'Run one small test first' : 'Best choice with what you know today'}</p>
+        <p className="answer">{chosen ? chosen.design.name : best}</p>
+        {!top && <p>Further experimentation is not worth the cost: no answer to your open questions would change the choice.</p>}
+        {top && actNow && <p>Further experimentation is not worth the cost: every test you compared costs more than it would teach you.</p>}
+        {chosen && advice && (
+          <ul>
+            {advice.plan.map((p) => (
+              <li key={p.outcomeId}>{p.outcomeId === 'yes' ? `If you see “${chosen.design.yesResult}”` : 'If you do not'} ({percent(p.probability)} likely): <strong>{action(p.actionId)}</strong></li>
+            ))}
+          </ul>
+        )}
+        {top && !actNow && (
           <>
-            <h3>The question that could change it</h3>
-            {pair
-              ? <p>Which is the real cause: “{decision.hypotheses[0]!.statement}” or “{decision.hypotheses[1]!.statement}”</p>
-              : <p>Is this the real cause: “{explanation(top.hypothesisId)}”</p>}
-            <p>There is a {percent(top.changeProbability)} chance the answer would make another option better. Finding out is worth at most {points(top.value)}, so skip any test that costs more than that.</p>
+            <p className="label">The question that could change your decision</p>
+            {pair ? (
+              <p>Which is the real cause?<br />“{decision.hypotheses[0]!.statement}” or<br />“{decision.hypotheses[1]!.statement}”</p>
+            ) : <p>Is this the real cause?<br />“{explanation(top.hypothesisId)}”</p>}
+            {!chosen && <p>There is a {percent(top.changeProbability)} chance the answer makes another option better.</p>}
+            <button type="button" className="primary" onClick={onExperiments}>{chosen ? 'See this test' : 'Find a small test'}</button>
           </>
-        ) : (
-          <p><strong>Act now.</strong> Further experimentation is not worth the cost: no answer to these questions would change the choice.</p>
         )}
       </section>
 
       <details>
-        <summary>Explain</summary>
+        <summary>Explain the numbers</summary>
         <p className="muted">Every number comes from your team's estimates, not from AI and not from measurements.</p>
-        <table>
-          <thead><tr><th scope="col">Option</th>{decision.hypotheses.map((h) => <th scope="col" key={h.id}>{h.statement} ({percent(h.prior)})</th>)}<th scope="col">Average</th></tr></thead>
-          <tbody>
-            {analysis.ranking.map(({ actionId, utility }) => (
-              <tr key={actionId}>
-                <th scope="row">{action(actionId)}</th>
-                {decision.hypotheses.map((h) => <td key={h.id}>{decision.actions.find((a) => a.id === actionId)!.utility[h.id]}</td>)}
-                <td>{Number(utility.toFixed(1))}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table">
+          <table>
+            <thead><tr><th scope="col">Option</th>{decision.hypotheses.map((h) => <th scope="col" key={h.id}>If true: {h.statement} ({percent(h.prior)} likely)</th>)}<th scope="col">Average</th></tr></thead>
+            <tbody>
+              {analysis.ranking.map(({ actionId, utility }) => (
+                <tr key={actionId}>
+                  <th scope="row">{action(actionId)}</th>
+                  {decision.hypotheses.map((h) => <td key={h.id}>{decision.actions.find((a) => a.id === actionId)!.utility[h.id]}</td>)}
+                  <td>{Number(utility.toFixed(1))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p>Knowing the true cause for certain would add {points(analysis.perfectInformation)} on average. No test can be worth more.</p>
         <h3>How sure is this?</h3>
         <ul>
@@ -50,7 +67,7 @@ export function DecisionCard({ decision, analysis, onEdit }: { decision: Decisio
           {analysis.fragile.length === 0
             ? <li>No single score being wrong by 10 points would change the choice.</li>
             : analysis.fragile.map((f) => (
-              <li key={`${f.actionId}-${f.hypothesisId}`}>The choice changes to “{action(f.toActionId)}” if “{action(f.actionId)}” scored 10 points {f.change < 0 ? 'less' : 'more'} when “{explanation(f.hypothesisId)}”</li>
+              <li key={`${f.actionId}-${f.hypothesisId}`}>The choice changes to “{action(f.toActionId)}” if “{action(f.actionId)}” scored 10 points {f.change < 0 ? 'less' : 'more'} when this is true: “{explanation(f.hypothesisId)}”</li>
             ))}
         </ul>
       </details>

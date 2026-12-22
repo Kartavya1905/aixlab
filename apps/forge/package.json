@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "build": "tsc --noEmit && vite build ui",
-    "test": "vitest run"
+    "test": "vitest run",
+    "preview:local": "vite ui --mode preview --port 5190 --strictPort"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",
@@ -13,6 +14,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@atlaskit/tokens": "^20.17.0",
     "@forge/bridge": "^7.5.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

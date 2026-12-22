@@ -39,10 +39,11 @@ function EstimateTest({ decision, experiment, refresh, onDone }: Common & { expe
         {decision.hypotheses.map((h) => (
           <div className="percent" key={h.id}>
             <label htmlFor={`chance-${experiment.id}-${h.id}`}>if this is true: {h.statement}</label>
-            <span><input id={`chance-${experiment.id}-${h.id}`} type="number" required min={0} max={100} step="any" value={chance[h.id]}
+            <span><input id={`chance-${experiment.id}-${h.id}`} type="number" required min={0} max={100} step="any" list="chances" value={chance[h.id]}
               onChange={(e) => setChance({ ...chance, [h.id]: e.target.value })} /> %</span>
           </div>
         ))}
+        <datalist id="chances"><option value="10" label="Rarely" /><option value="50" label="Half the time" /><option value="90" label="Almost always" /></datalist>
         <p className="muted">The further apart these are, the more the test can tell you.</p>
       </fieldset>
       <fieldset>
@@ -97,8 +98,8 @@ function TestRow({ decision, experiment, value, best, refresh }: Common & { expe
   const d = experiment.design;
   return (
     <li className="test">
-      <strong>{d.name}</strong>
-      <span className="muted">{KIND_LABELS[d.kind]}{experiment.suggestedBy === 'rovo' ? ', suggested by Rovo' : ''}</span>
+      <strong>{d.name}</strong> {best && <span className="lozenge">Recommended</span>}
+      <span className="muted sub">{KIND_LABELS[d.kind]}{experiment.suggestedBy === 'rovo' ? ', suggested by Rovo' : ''}</span>
       <p>{d.method}</p>
       <details>
         <summary>Details</summary>
@@ -109,7 +110,7 @@ function TestRow({ decision, experiment, value, best, refresh }: Common & { expe
       </details>
       {value && (
         <p>{value.netValue > 0
-          ? `Worth ${points(value.netValue)} after its costs${best ? ', the most of these tests' : ''}.`
+          ? `Worth ${points(value.netValue)} after its costs${best ? ', the best of the tests you estimated' : ''}.`
           : `Not worth it: it would add ${points(value.evsi)} but cost ${points(value.evsi - value.netValue)}.`}</p>
       )}
       {!value && !open && <p className="muted">Needs your estimates before it can be compared.</p>}
@@ -130,37 +131,20 @@ export function Experiments({ decision, analysis, experiments, advice, refresh, 
   analysis: Analysis; experiments: Experiment[]; advice: Advice | null; waiting: boolean; askRovo: () => void;
 }) {
   const [adding, setAdding] = useState(false);
-  const action = (id: string) => decision.actions.find((a) => a.id === id)!.name;
-  const chosen = experiments.find((e) => e.id === advice?.experimentId);
-  if (analysis.unknowns.length === 0) return null; // nothing to find out: the decision card already says act now
+  if (analysis.unknowns.length === 0) return <p>No test is needed. Whatever the answer, your best choice stays the same.</p>;
+  // Most valuable first, then the ones still waiting for estimates.
+  const rank = new Map(advice?.ranked.map((r, i) => [r.experimentId, i]));
+  const ordered = [...experiments].sort((a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99));
   return (
     <section>
-      {advice?.kind === 'act-now' && (
-        <div className="card">
-          <h3>Recommendation</h3>
-          <p className="answer">Act now: {action(analysis.bestActionId)}</p>
-          <p>Further experimentation is not worth the cost. Every test below costs more than it would teach you.</p>
-        </div>
-      )}
-      {chosen && advice && (
-        <div className="card">
-          <h3>Recommendation</h3>
-          <p className="answer">Test first: {chosen.design.name}</p>
-          <ul>
-            {advice.plan.map((p) => (
-              <li key={p.outcomeId}>{p.outcomeId === 'yes' ? `If you see “${chosen.design.yesResult}”` : 'If you do not'} ({percent(p.probability)} likely): {action(p.actionId)}</li>
-            ))}
-          </ul>
-        </div>
-      )}
       <h3>Ways to find out</h3>
-      {experiments.length === 0 && !adding && <p className="muted">No tests yet. Small, cheap ones are often enough.</p>}
+      <p className="muted">{experiments.length === 0 ? 'No tests yet. Small, cheap ones are often enough.' : 'Add your estimates to see which test is worth running, or if none is.'}</p>
       <ul className="evidence">
-        {experiments.map((e) => <TestRow key={e.id} decision={decision} experiment={e} refresh={refresh} best={e.id === advice?.experimentId} value={advice?.ranked.find((r) => r.experimentId === e.id)} />)}
+        {ordered.map((e) => <TestRow key={e.id} decision={decision} experiment={e} refresh={refresh} best={e.id === advice?.experimentId} value={advice?.ranked.find((r) => r.experimentId === e.id)} />)}
       </ul>
       {adding ? <AddTest refresh={refresh} onDone={() => setAdding(false)} /> : (
         <div className="actions">
-          <button type="button" onClick={askRovo} disabled={waiting}>{waiting ? 'Waiting for Rovo…' : 'Suggest tests with Rovo'}</button>
+          <button type="button" className={experiments.length ? undefined : 'primary'} onClick={askRovo} disabled={waiting}>{waiting ? 'Waiting for Rovo…' : 'Suggest tests with Rovo'}</button>
           <button type="button" onClick={() => setAdding(true)}>Add your own</button>
         </div>
       )}

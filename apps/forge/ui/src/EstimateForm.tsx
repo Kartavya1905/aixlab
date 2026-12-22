@@ -32,7 +32,6 @@ export function EstimateForm({ decision, onSaved, onConflict, onEditOptions }: {
 
   return (
     <form onSubmit={submit}>
-      <p>{decision.objective!.statement}</p>
       <fieldset>
         <legend>How likely is each explanation?</legend>
         <p className="muted">Your team's best guess. Leave them equal if you do not know.</p>
@@ -47,20 +46,21 @@ export function EstimateForm({ decision, onSaved, onConflict, onEditOptions }: {
       <fieldset>
         <legend>How well would each option work?</legend>
         <p className="muted">Score 0 (no use) to 100 (the best result you can imagine), including the effort it takes.</p>
-        <table>
-          <thead><tr><th scope="col">If this is true</th>{decision.hypotheses.map((h) => <th scope="col" key={h.id}>{h.statement}</th>)}</tr></thead>
+        <datalist id="scores"><option value="0" label="No use" /><option value="25" label="A little" /><option value="50" label="Half way" /><option value="75" label="Well" /><option value="100" label="The best result" /></datalist>
+        <div className="table"><table>
+          <thead><tr><th scope="col">Option</th>{decision.hypotheses.map((h) => <th scope="col" key={h.id}>If true: {h.statement}</th>)}</tr></thead>
           <tbody>
             {decision.actions.map((a) => (
               <tr key={a.id}>
                 <th scope="row">{a.name}</th>
                 {decision.hypotheses.map((h) => (
-                  <td key={h.id}><input type="number" required min={0} max={100} step="any" aria-label={`${a.name}, if: ${h.statement}`} value={scores[a.id]![h.id]}
+                  <td key={h.id}><input type="number" required min={0} max={100} step="any" list="scores" aria-label={`${a.name}, if: ${h.statement}`} value={scores[a.id]![h.id]}
                     onChange={(e) => setScores({ ...scores, [a.id]: { ...scores[a.id], [h.id]: e.target.value } })} /></td>
                 ))}
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </fieldset>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">

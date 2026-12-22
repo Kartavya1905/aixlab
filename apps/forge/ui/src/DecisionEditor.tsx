@@ -28,8 +28,8 @@ function Cited({ label, ids, context }: { label: string; ids: string[]; context:
 /** Fields hold one line of text; they are textareas only so that long text wraps and stays readable. */
 const oneLine = (value: string) => value.replace(/\s*\n\s*/g, ' ');
 
-export function DecisionEditor({ decision, context, onSaved, onConflict }: {
-  decision: Decision; context: ContextData | null; onSaved: () => Promise<void>; onConflict: () => Promise<void>;
+export function DecisionEditor({ decision, context, onSaved, onConflict, onCancel }: {
+  decision: Decision; context: ContextData | null; onSaved: () => Promise<void>; onConflict: () => Promise<void>; onCancel: (() => void) | null;
 }) {
   const [draft, setDraft] = useState(() => initial(decision));
   const { save, busy, error } = useSave('confirmDecision', onSaved, onConflict);
@@ -87,7 +87,10 @@ export function DecisionEditor({ decision, context, onSaved, onConflict }: {
       </fieldset>
 
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="primary" disabled={busy}>{busy ? 'Saving…' : 'Confirm these'}</button>
+      <div className="actions">
+        <button type="submit" className="primary" disabled={busy}>{busy ? 'Saving…' : 'Confirm these'}</button>
+        {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
+      </div>
     </form>
   );
 }
