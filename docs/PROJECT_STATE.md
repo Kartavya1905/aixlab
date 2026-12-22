@@ -77,3 +77,11 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Version 3.4.0. Three views: Decision, Experiment, Learning. The Decision view opens with one answer, the question that could change it, and one main button. Numbers are behind "Explain the numbers". Live on TD-4. Evidence: `docs/evidence/m7/`.
 - Checked in Chrome with a local preview that runs the real handlers over in-memory storage (`npm run preview:local`): light, dark, 320px wide, loading, load failure, no edit permission. Tabs work with arrow, Home and End keys, every field has a label, and nothing scrolls sideways.
 - Dark mode was checked with Atlassian's real theme in the preview, not inside Jira. No screen reader was used.
+
+## Milestone 8 - assignable agent: BUILT, NOT YET LIVE
+
+- Done locally: stateless agent service (`apps/remote-agent`), agent workflow, test approval, results and Learning view (the last three also cover most of Milestone 9).
+- Checked: 62 app tests and 13 agent service tests pass, including forged and expired tokens, repeated messages, cancellation and partial Jira failures. Storage and Jira are simulated in these tests.
+- Manifest: connector and new scopes added; `forge lint` reports 0 errors and 2 approvals needed. Not deployed.
+- Not verified: real assignment in Jira, real Forge storage over REST, real work item creation.
+- Waiting for the owner: new scopes, the system user change, and a temporary public address.

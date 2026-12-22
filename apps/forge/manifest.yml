@@ -48,6 +48,25 @@ modules:
         - aixlab-read-decision
         - aixlab-suggest-decision
         - aixlab-suggest-tests
+  rovo:agentConnector:
+    - key: aixlab-assignee
+      name: AIxLab Coordinator
+      description: Assign a decision to me. I recommend the smallest useful test, create its Jira work once you approve, and update the decision with the result.
+      icon: resource:panel;icon.svg
+      productContexts: [jira]
+      protocols:
+        agent2Agent:
+          version: '1.0'
+          jsonRpcTransport:
+            endpoint: aixlab-a2a
+  endpoint:
+    - key: aixlab-a2a
+      remote: aixlab-remote
+      route:
+        path: /a2a
+      auth:
+        appSystemToken: { enabled: true } # reach AIxLab's own Forge storage
+        appUserToken: { enabled: true } # act in Jira only as the person asking
   action:
     - key: aixlab-read-decision
       name: Read decision evidence
@@ -106,6 +125,12 @@ modules:
       handler: index.suggestDecision
     - key: suggestTests
       handler: index.suggestTests
+remotes:
+  - key: aixlab-remote
+    baseUrl: ${REMOTE_BASE_URL} # apps/remote-agent, which stores nothing
+    operations: [compute]
+environment:
+  variables: [REMOTE_BASE_URL]
 resources:
   - key: panel
     path: ui/dist
@@ -114,8 +139,11 @@ resources:
 permissions:
   scopes:
     - read:jira-work # read the open work item and its links, as the current user
+    - write:jira-work # create the work items for a test the person approved, as that person
     - search:confluence # find pages with similar wording, as the current user
     - read:page:confluence # titles of pages linked to the work item
     - read:graph:issue:jira # Teamwork Graph: related work items
     - read:graph:goal:atlassian # Teamwork Graph: goals the work contributes to
     - storage:app # keep decisions in Forge-hosted storage
+    - read:app-user-token # lets the assigned agent act as the person asking
+    - read:app-system-token # lets the assigned agent reach Forge-hosted storage
