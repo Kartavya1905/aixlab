@@ -60,3 +60,9 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Nothing is used until a person confirms. Manual entry works without Rovo.
 - Rovo asks the person to approve the save, so there are two confirmations. That is Rovo's behaviour for UPDATE actions.
 - Not tested live: a rejected suggestion being repaired by the model (covered by unit tests only).
+
+## Milestone 5: COMPLETE
+- Version 3.2.0. Live on TD-4 with the specified example's numbers (mirrored): best option averages 68, 40% chance the answer changes the choice, finding out is worth at most 28 points. Evidence: `docs/evidence/m5/`. The numbers were typed in as test data.
+- 39 tests: the specified EVSI example (68, 79.2, 11.2, 4.2), hand-checked analysis cases, and 500 seeded random decisions checked against three laws (information never hurts, never beats perfect information, beliefs average back to the prior).
+- All inputs are labelled as team estimates. Sensitivity shows which belief or score would change the choice.
+- Edits keep numbers only where the wording they were given for is unchanged.

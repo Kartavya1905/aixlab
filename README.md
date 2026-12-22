@@ -2,5 +2,5 @@
 
 AIxLab turns organizational knowledge into the next most valuable question to answer, coordinates the smallest worthwhile experiment, and helps teams reuse what they learn.
 
-Status: Milestones 0 to 3 complete. The Jira panel gathers related evidence; recommendations are not available yet.
+Status: Milestones 0 to 5 complete. The Jira panel shows the best option today and the question that could change it.
 See [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) and [docs/SETUP.md](docs/SETUP.md).
