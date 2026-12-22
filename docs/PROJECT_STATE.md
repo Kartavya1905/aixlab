@@ -78,10 +78,17 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Checked in Chrome with a local preview that runs the real handlers over in-memory storage (`npm run preview:local`): light, dark, 320px wide, loading, load failure, no edit permission. Tabs work with arrow, Home and End keys, every field has a label, and nothing scrolls sideways.
 - Dark mode was checked with Atlassian's real theme in the preview, not inside Jira. No screen reader was used.
 
-## Milestone 8 - assignable agent: BUILT, NOT YET LIVE
+## Milestone 8 - assignable agent: COMPLETE
 
-- Done locally: stateless agent service (`apps/remote-agent`), agent workflow, test approval, results and Learning view (the last three also cover most of Milestone 9).
-- Checked: 62 app tests and 13 agent service tests pass, including forged and expired tokens, repeated messages, cancellation and partial Jira failures. Storage and Jira are simulated in these tests.
-- Manifest: connector and new scopes added; `forge lint` reports 0 errors and 2 approvals needed. Not deployed.
-- Not verified: real assignment in Jira, real Forge storage over REST, real work item creation.
-- Waiting for the owner: new scopes, the system user change, and a temporary public address.
+- Live on TD-4 and TD-5 (version 4.3.0): assigned from the Assignee field, waited for input, survived a restart of the agent service, created work on "approve", updated the decision on "no (synthetic)", stopped by Jira's Stop button and by the reply "stop", and continued in the same chat after stopping.
+- A new agent must be enabled once: Agents button on a work item > Browse agents > All agents > AIxLab Coordinator > Enable. Judges need this step.
+- Replying with streaming off shows each answer at once, which fixes the stale replies seen in Milestone 0.
+- Jira offers no cancel while an agent waits, so the agent accepts "stop". Jira's session row can keep saying "Needs input" after a stop; the task itself is cancelled.
+- Checked only with simulated Jira: repeated deliveries, partial failures, people without permission.
+- Evidence: `docs/evidence/m8/`.
+
+## Milestone 9 - running tests: COMPLETE
+
+- Live: approval created 5 work items for interviews (TD-7..11) and 6 for a two-version test (TD-12..17), as the approving person, linked to TD-4. A "no" result moved 40/60 to 70/30 and changed the choice; an inconclusive result changed nothing. Both are marked as made-up data in Jira and the panel.
+- Fixed on the way: a browser suggestion dropdown swallowed typed numbers, so it was replaced with a plain hint.
+- Evidence: `docs/evidence/m9/`.

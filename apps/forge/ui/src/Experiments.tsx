@@ -41,12 +41,11 @@ function EstimateTest({ decision, experiment, refresh, onDone }: Common & { expe
         {decision.hypotheses.map((h) => (
           <div className="percent" key={h.id}>
             <label htmlFor={`chance-${experiment.id}-${h.id}`}>if this is true: {h.statement}</label>
-            <span><input id={`chance-${experiment.id}-${h.id}`} type="number" required min={0} max={100} step="any" list="chances" value={chance[h.id]}
+            <span><input id={`chance-${experiment.id}-${h.id}`} type="number" required min={0} max={100} step="any" value={chance[h.id]}
               onChange={(e) => setChance({ ...chance, [h.id]: e.target.value })} /> %</span>
           </div>
         ))}
-        <datalist id="chances"><option value="10" label="Rarely" /><option value="50" label="Half the time" /><option value="90" label="Almost always" /></datalist>
-        <p className="muted">The further apart these are, the more the test can tell you.</p>
+        <p className="muted">10 means rarely, 50 half the time, 90 almost always. The further apart these are, the more the test can tell you.</p>
       </fieldset>
       <fieldset>
         <legend>What would the test cost you?</legend>

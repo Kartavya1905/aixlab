@@ -7,7 +7,7 @@ import { memoryBackend } from '../../src/store/memory';
 import { Repository } from '../../src/store/repository';
 import sample from './sample.json';
 
-const options = new URLSearchParams(location.search); // ?theme=dark &fail=1 &slow=1 &readonly=1
+const options = new URLSearchParams(location.search); // ?theme=dark &fail=1 &slow=1500 (ms) &readonly=1
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const created: { key: string; summary: string; label: string }[] = [];
 const deps: Deps = {
@@ -22,7 +22,7 @@ const deps: Deps = {
 };
 
 export async function invoke(name: string, payload: unknown) {
-  await wait(options.has('slow') ? 60_000 : 150);
+  await wait(options.has('slow') ? Number(options.get('slow')) || 60_000 : 150);
   if (options.has('fail')) return { ok: false, error: 'AIxLab could not finish that. Please try again.' };
   return handlers[name]!(deps, '1', JSON.parse(JSON.stringify(payload ?? null)));
 }
