@@ -66,3 +66,9 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - 39 tests: the specified EVSI example (68, 79.2, 11.2, 4.2), hand-checked analysis cases, and 500 seeded random decisions checked against three laws (information never hurts, never beats perfect information, beliefs average back to the prior).
 - All inputs are labelled as team estimates. Sensitivity shows which belief or score would change the choice.
 - Edits keep numbers only where the wording they were given for is unchanged.
+
+## Milestone 6: COMPLETE
+- Version 3.3.0. Live on TD-4: Rovo suggested three tests of different kinds without inventing numbers. With test estimates 30%/80% and costs 5+1+1, AIxLab recommended the interviews, worth 4.2 points net. With cost 30 it said "Act now", because 11.2 points gained cost 32. Evidence: `docs/evidence/m6/`.
+- Five kinds of test, each with a fixed statement of what it can and cannot show. Only a controlled test claims cause and effect.
+- Estimates carry a fingerprint of the explanations they were given for. If those change, the old numbers stop being used.
+- 45 tests, types, build and lint pass.
