@@ -1,6 +1,7 @@
 import type { Decision, Experiment } from '../../src/domain/types';
 import type { Analysis } from '../../src/engine/analysis';
 import type { Advice } from '../../src/engine/experiment';
+import { plain } from '../../src/domain/text';
 import { percent, points } from './format';
 
 export function DecisionCard({ decision, analysis, advice, experiments, onEdit, onExperiments }: {
@@ -20,7 +21,7 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
     <section className="card" aria-label="Recommendation">
       <p className="label">Waiting for one test</p>
       <p className="answer">{active.design.name}</p>
-      <p>Until the result is in, the best choice is still “{best}”.</p>
+      <p>Until the result is in, the best choice is still “{plain(best)}”.</p>
       <button type="button" className="primary" onClick={onExperiments}>{active.status === 'running' ? 'Record the result' : 'Finish setting it up'}</button>
     </section>
   ) : (
@@ -32,7 +33,7 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
         {chosen && advice && (
           <ul>
             {advice.plan.map((p) => (
-              <li key={p.outcomeId}>{p.outcomeId === 'yes' ? `If you see “${chosen.design.yesResult}”` : 'If you do not'} ({percent(p.probability)} likely): <strong>{action(p.actionId)}</strong></li>
+              <li key={p.outcomeId}>{p.outcomeId === 'yes' ? `If you see “${plain(chosen.design.yesResult)}”` : 'If you do not'} ({percent(p.probability)} likely): <strong>{action(p.actionId)}</strong></li>
             ))}
           </ul>
         )}
@@ -73,12 +74,12 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
         <h3>How sure is this?</h3>
         <ul>
           {(pair ? analysis.priorSwitches.slice(0, 1) : analysis.priorSwitches).map((s) => (
-            <li key={s.hypothesisId}>“{action(s.toActionId)}” takes the lead if “{explanation(s.hypothesisId)}” is {percent(s.at)} likely instead of {percent(decision.hypotheses.find((h) => h.id === s.hypothesisId)!.prior)}.</li>
+            <li key={s.hypothesisId}>“{plain(action(s.toActionId))}” takes the lead if “{plain(explanation(s.hypothesisId))}” is {percent(s.at)} likely instead of {percent(decision.hypotheses.find((h) => h.id === s.hypothesisId)!.prior)}.</li>
           ))}
           {analysis.fragile.length === 0
             ? <li>No single score being wrong by 10 points would change the choice.</li>
             : analysis.fragile.map((f) => (
-              <li key={`${f.actionId}-${f.hypothesisId}`}>The choice changes to “{action(f.toActionId)}” if “{action(f.actionId)}” scored 10 points {f.change < 0 ? 'less' : 'more'} when this is true: “{explanation(f.hypothesisId)}”</li>
+              <li key={`${f.actionId}-${f.hypothesisId}`}>The choice changes to “{plain(action(f.toActionId))}” if “{plain(action(f.actionId))}” scored 10 points {f.change < 0 ? 'less' : 'more'} when this is true: “{explanation(f.hypothesisId)}”</li>
             ))}
         </ul>
       </details>

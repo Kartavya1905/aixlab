@@ -36,14 +36,27 @@ export function Panel() {
   const [context, setContext] = useState<ContextData | null>(null);
   const [contextError, setContextError] = useState<string | null>(null);
 
+  const started = !!data?.decision;
   const refresh = useCallback(async () => setData(await call<PanelData>('loadPanel')), []);
   const load = useCallback(() => {
     setError(null);
     refresh().catch((e: Error) => setError(e.message));
   }, [refresh]);
   useEffect(load, [load]);
+  // The assigned agent or a teammate may have changed the decision. Look again when the person comes back to the panel.
+  useEffect(() => {
+    if (!started || editing) return;
+    let last = Date.now();
+    const again = () => {
+      if (Date.now() - last < 10_000) return;
+      last = Date.now();
+      refresh().catch(() => {}); // the panel still shows the last good state, and any save reports its own problem
+    };
+    window.addEventListener('focus', again);
+    document.documentElement.addEventListener('pointerenter', again);
+    return () => { window.removeEventListener('focus', again); document.documentElement.removeEventListener('pointerenter', again); };
+  }, [started, editing, refresh]);
 
-  const started = !!data?.decision;
   const loadContext = useCallback(() => {
     setContextError(null);
     call<ContextData>('loadContext').then(setContext, (e: Error) => setContextError(e.message));

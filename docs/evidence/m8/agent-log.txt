@@ -1,0 +1,23 @@
+AIxLab agent ready
+rejected request: No invocation token
+{"method":"SendMessage","state":"TASK_STATE_COMPLETED","ms":1318}
+AIxLab agent ready
+{"method":"SendMessage","state":"TASK_STATE_INPUT_REQUIRED","ms":1413}
+AIxLab agent ready
+{"method":"GetTask","state":"TASK_STATE_INPUT_REQUIRED","ms":701}
+{"method":"SendMessage","state":"TASK_STATE_INPUT_REQUIRED","ms":5011}
+{"method":"GetTask","state":"TASK_STATE_INPUT_REQUIRED","ms":595}
+{"method":"SendMessage","state":"TASK_STATE_COMPLETED","ms":2269}
+AIxLab agent ready
+{"method":"SendMessage","state":"TASK_STATE_INPUT_REQUIRED","ms":1359}
+AIxLab agent ready
+{"method":"GetTask","state":"TASK_STATE_INPUT_REQUIRED","ms":644}
+{"method":"CancelTask","state":"TASK_STATE_CANCELED","ms":604}
+{"method":"GetTask","state":"TASK_STATE_CANCELED","ms":206}
+{"method":"GetTask","state":"TASK_STATE_CANCELED","ms":468}
+{"method":"SendMessage","error":-32602,"ms":65}
+{"method":"SendMessage","error":-32602,"ms":74}
+AIxLab agent ready
+{"method":"SendMessage","state":"TASK_STATE_INPUT_REQUIRED","ms":1160}
+{"method":"GetTask","state":"TASK_STATE_INPUT_REQUIRED","ms":619}
+{"method":"SendMessage","state":"TASK_STATE_CANCELED","ms":1232}

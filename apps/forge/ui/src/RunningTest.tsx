@@ -1,6 +1,7 @@
 import { router } from '@forge/bridge';
 import { useState, type FormEvent } from 'react';
 import type { Experiment } from '../../src/domain/types';
+import { plain } from '../../src/domain/text';
 import { useSave } from './useSave';
 
 const OUTCOMES = [
@@ -39,7 +40,7 @@ export function RunningTest({ experiment, refresh, onLearned }: { experiment: Ex
       <details><summary>Jira work for this test ({experiment.work.length})</summary><WorkLinks experiment={experiment} /></details>
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); void save({ ...target, outcome, note, synthetic }); }}>
         <fieldset>
-          <legend>Did you see this: “{experiment.design.yesResult}”?</legend>
+          <legend>Did you see this: “{plain(experiment.design.yesResult)}”?</legend>
           {OUTCOMES.map(([value, label]) => (
             <label className="choice" key={value}><input type="radio" name="outcome" required value={value} checked={outcome === value} onChange={() => setOutcome(value)} /> {label}</label>
           ))}

@@ -14,9 +14,9 @@ const sendParams = z.object({
 });
 const issueData = z.object({ issue: z.object({ id: z.coerce.string().regex(/^\d+$/) }) });
 
-const STATES = { 'input-required': 'TASK_STATE_INPUT_REQUIRED', completed: 'TASK_STATE_COMPLETED', canceled: 'TASK_STATE_CANCELED' } as const;
+const STATES = { 'input-required': 'TASK_STATE_INPUT_REQUIRED', completed: 'TASK_STATE_COMPLETED', canceled: 'TASK_STATE_CANCELED', rejected: 'TASK_STATE_REJECTED' } as const;
 
-function toTask(task: TaskView) {
+function toTask(task: Omit<TaskView, 'state'> & { state: keyof typeof STATES }) {
   return {
     id: task.id, contextId: task.contextId,
     status: {
@@ -44,6 +44,11 @@ export async function handleRpc(body: unknown, deps: Deps): Promise<unknown> {
     if (method === 'CancelTask') return ok(toTask(await cancelTask(deps, z.object({ id }).parse(params).id)));
     return fail(-32601, 'Method not found');
   } catch (error) {
+    // Jira shows a bare "Something went wrong" for protocol errors, so a problem the person can fix is sent as a normal reply.
+    if (method === 'SendMessage' && (error instanceof AccessError || error instanceof UserError)) {
+      const taskId = `task-${crypto.randomUUID()}`;
+      return ok({ task: toTask({ id: taskId, contextId: taskId, updatedAt: deps.now().toISOString(), state: 'rejected', text: error.message }) });
+    }
     if (error instanceof z.ZodError) return fail(-32602, 'Invalid parameters');
     if (error instanceof TaskNotFound) return fail(-32001, 'Task not found');
     if (error instanceof AccessError || error instanceof UserError) return fail(-32602, error.message);

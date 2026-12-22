@@ -120,7 +120,7 @@ describe('assigned agent', () => {
     expect(await receive(restart(), say(task.id, 'm1', 'approve'))).toMatchObject({ state: 'input-required', text: expect.stringContaining('Waiting for the result') });
     expect(items).toHaveLength(6);
     const end = await receive(restart(), say(task.id, 'm2', 'no (synthetic)'));
-    expect(end).toMatchObject({ state: 'completed', text: expect.stringContaining('changed the choice') });
+    expect(end).toMatchObject({ state: 'completed', text: expect.stringContaining('(made-up data) changed the choice') });
     expect(await getTask(restart(), task.id)).toEqual({ ...end, updatedAt: expect.any(String) });
   });
   it('a message delivered twice acts once, even when "yes" would also answer the next question', async () => {
@@ -156,6 +156,19 @@ describe('assigned agent', () => {
     expect(next.id).not.toBe(id);
     expect((await getTask(deps, id)).state).toBe('canceled');
     expect((await only(deps)).status).toBe('proposed');
+  });
+  it('stops when asked in words, at any stage', async () => {
+    const { deps, items } = await ready();
+    const { id } = await receive(deps, assign);
+    expect((await receive(deps, say(id, 'm1', 'Stop.'))).state).toBe('canceled');
+    expect((await getTask(deps, id)).state).toBe('canceled');
+    expect(items).toHaveLength(0);
+  });
+  it('a stop that arrives while a reply is being handled is not lost', async () => {
+    const { deps } = await ready();
+    const { id } = await receive(deps, assign);
+    await Promise.allSettled([receive(deps, say(id, 'm1', 'approve')), cancelTask(deps, id)]);
+    expect((await getTask(deps, id)).state).toBe('canceled');
   });
   it('declining starts nothing', async () => {
     const { deps, items } = await ready();

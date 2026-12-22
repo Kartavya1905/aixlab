@@ -95,16 +95,25 @@ describe('protocol', () => {
     // Each token goes only where it belongs.
     expect(calls.every((c) => c.auth === (c.url.startsWith(app.storageApiBaseUrl) ? 'Bearer SYSTEM' : 'Bearer USER'))).toBe(true);
   });
+  it('continues a conversation that Jira refers to only by its context after a task ended', async () => {
+    const { outbound } = atlassian();
+    const { task } = (await rpc(outbound, 'SendMessage', message('You have been assigned'))).body.result;
+    await rpc(outbound, 'CancelTask', { id: task.id });
+    const next = (await rpc(outbound, 'SendMessage', message('continue', { contextId: task.contextId, parts: [{ text: 'continue' }] }))).body.result.task;
+    expect(next).toMatchObject({ contextId: task.contextId, status: { state: 'TASK_STATE_INPUT_REQUIRED' } });
+    expect(next.id).not.toBe(task.id);
+  });
   it('gives standard errors', async () => {
     const { outbound } = atlassian();
     expect((await rpc(outbound, 'GetTask', { id: 'task-missing' })).body.error.code).toBe(-32001);
     expect((await rpc(outbound, 'Nope', {})).body.error.code).toBe(-32601);
     expect((await rpc(outbound, 'GetTask', { id: '../x' })).body.error.code).toBe(-32602);
-    expect((await rpc(outbound, 'SendMessage', message('hi', { parts: [{ text: 'hi' }] }))).body.error.message).toMatch(/Assign AIxLab/);
+    expect((await rpc(outbound, 'SendMessage', message('hi', { parts: [{ text: 'hi' }] }))).body.result.task.status).toMatchObject({ state: 'TASK_STATE_REJECTED', message: { parts: [{ text: expect.stringMatching(/Assign AIxLab/) }] } });
   });
   it('tells someone without access nothing about the work item', async () => {
     const { outbound } = atlassian(false);
     const { body } = await rpc(outbound, 'SendMessage', message('You have been assigned'));
-    expect(body.error.message).toBe('You do not have access to this work item');
+    expect(body.result.task.status.message.parts[0].text).toBe('You do not have access to this work item');
+    expect(JSON.stringify(body)).not.toContain('Improve activation');
   });
 });

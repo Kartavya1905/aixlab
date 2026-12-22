@@ -1,5 +1,6 @@
 // The assigned agent's conversations. A task stores only what cannot be worked out: whose it is, and whether it ended.
 import { SCHEMA, type AgentTask } from '../domain/types';
+import { plain } from '../domain/text';
 import { approveExperiment, submitResult } from '../run';
 import { AccessError, loadPanel, startDecision, UserError, type Deps } from '../service';
 import { ConflictError } from '../store/backend';
@@ -31,16 +32,23 @@ async function view(deps: Deps, task: AgentTask, note = ''): Promise<TaskView> {
     await save(deps, task, 'agent-finished-' + task.id, 'agent-finished', { final: step.text }).catch((e) => { if (!(e instanceof ConflictError)) throw e; });
     return { ...base, state: 'completed', text: note + step.text };
   }
-  return { ...base, state: 'input-required', text: note + step.text };
+  return { ...base, state: 'input-required', text: `${note}${step.text}\n\nReply **stop** to end this session.` };
 }
 
 export const getTask = async (deps: Deps, taskId: string) => view(deps, await open(deps, taskId));
 
 export async function cancelTask(deps: Deps, taskId: string): Promise<TaskView> {
-  const task = await open(deps, taskId);
-  if (task.cancelled || task.final) return view(deps, task);
-  await save(deps, task, 'agent-cancelled-' + task.id, 'agent-cancelled', { cancelled: true });
-  return view(deps, (await deps.repo.get('agent-task', taskId))!);
+  for (let attempt = 1; ; attempt++) {
+    const task = await open(deps, taskId);
+    if (task.cancelled || task.final) return view(deps, task);
+    try {
+      await save(deps, task, 'agent-cancelled-' + task.id, 'agent-cancelled', { cancelled: true });
+    } catch (error) {
+      // A message was being handled at the same moment. Read the task again so the stop is not lost.
+      if (error instanceof ConflictError && attempt < 4) continue;
+      throw error;
+    }
+  }
 }
 
 async function begin(deps: Deps, message: UserMessage): Promise<AgentTask> {
@@ -48,8 +56,10 @@ async function begin(deps: Deps, message: UserMessage): Promise<AgentTask> {
   const id = `task-${message.messageId}`;
   const existing = await deps.repo.get('agent-task', id);
   if (existing) return open(deps, id);
-  if (!message.issueId) throw new UserError('Assign AIxLab to a Jira work item, or mention it there.');
-  const decision = await startDecision(deps, message.issueId);
+  // After a task ends, Jira sends only the conversation id, which is the id of the conversation's first task.
+  const issueId = message.issueId ?? (message.contextId ? (await deps.repo.get('agent-task', message.contextId))?.issueId : null);
+  if (!issueId) throw new UserError('Assign AIxLab to a Jira work item, or mention it there.');
+  const decision = await startDecision(deps, issueId);
   const at = deps.now().toISOString();
   await deps.repo.apply({ id, actor: deps.actor, action: 'agent-assigned', at, decisionId: decision.id }, [{
     entity: 'agent-task',
@@ -74,10 +84,11 @@ export async function receive(deps: Deps, message: UserMessage): Promise<TaskVie
     const asked = step.stage === 'approve' || step.stage === 'resume' || step.stage === 'report';
     return view(deps, current, asked ? 'I did not understand that, so nothing has changed.\n\n' : '');
   }
+  if (command.kind === 'stop') return cancelTask(deps, task.id);
   if (command.kind === 'decline') {
     const best = (await loadPanel(deps, task.issueId)).analysis!.bestActionId;
     const decision = await deps.repo.decisionForIssue(task.issueId, deps.now());
-    const text = `No test was started. **Best choice today: ${decision!.actions.find((a) => a.id === best)!.name}.**`;
+    const text = `No test was started. **Best choice today: ${plain(decision!.actions.find((a) => a.id === best)!.name)}.**`;
     await save(deps, current, `agent-declined-${message.messageId}`, 'agent-finished', { final: text });
     return view(deps, (await deps.repo.get('agent-task', task.id))!);
   }

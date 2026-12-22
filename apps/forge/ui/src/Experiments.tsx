@@ -3,6 +3,7 @@ import type { Decision, Experiment, ExperimentDesign } from '../../src/domain/ty
 import type { Analysis } from '../../src/engine/analysis';
 import { basisOf, CAUSAL_LIMITS, type Advice } from '../../src/engine/experiment';
 import { percent, points } from './format';
+import { plain } from '../../src/domain/text';
 import { RunningTest } from './RunningTest';
 import { useSave } from './useSave';
 
@@ -36,7 +37,7 @@ function EstimateTest({ decision, experiment, refresh, onDone }: Common & { expe
   return (
     <form onSubmit={submit}>
       <fieldset>
-        <legend>How often would you see “{experiment.design.yesResult}”</legend>
+        <legend>How often would you see “{plain(experiment.design.yesResult)}”?</legend>
         {decision.hypotheses.map((h) => (
           <div className="percent" key={h.id}>
             <label htmlFor={`chance-${experiment.id}-${h.id}`}>if this is true: {h.statement}</label>

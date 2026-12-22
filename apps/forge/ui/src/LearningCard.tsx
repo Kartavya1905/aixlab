@@ -1,4 +1,5 @@
 import type { Experiment } from '../../src/domain/types';
+import { plain } from '../../src/domain/text';
 import { percent } from './format';
 
 export function LearningCard({ experiments }: { experiments: Experiment[] }) {
@@ -14,7 +15,7 @@ export function LearningCard({ experiments }: { experiments: Experiment[] }) {
         <p>
           {r.outcomeId === null
             ? `“${e.design.name}” could not tell. Nothing you believed has changed.`
-            : <>“{e.design.name}” {r.outcomeId === 'yes' ? 'showed' : 'did not show'} this: “{e.design.yesResult}”.{changed && ` Before the test, the best choice was “${r.choiceBefore}”.`}</>}
+            : <>“{e.design.name}” {r.outcomeId === 'yes' ? 'showed' : 'did not show'} this: “{plain(e.design.yesResult)}”.{changed && ` Before the test, the best choice was “${plain(r.choiceBefore)}”.`}</>}
         </p>
         {r.note && <p>Note: {r.note}</p>}
         {r.outcomeId !== null && (

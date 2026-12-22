@@ -59,6 +59,7 @@ modules:
           version: '1.0'
           jsonRpcTransport:
             endpoint: aixlab-a2a
+            streaming: false
   endpoint:
     - key: aixlab-a2a
       remote: aixlab-remote
@@ -128,7 +129,6 @@ modules:
 remotes:
   - key: aixlab-remote
     baseUrl: ${REMOTE_BASE_URL} # apps/remote-agent, which stores nothing
-    operations: [compute]
 environment:
   variables: [REMOTE_BASE_URL]
 resources:

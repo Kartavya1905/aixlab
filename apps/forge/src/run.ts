@@ -1,6 +1,7 @@
 // Running a test: approval creates real Jira work, and the result updates what the team believes.
 import { bestAction, priorBeliefs, update } from './engine/decision';
 import { CAUSAL_LIMITS, compare, toCandidate } from './engine/experiment';
+import { plain } from './domain/text';
 import type { Decision, Experiment } from './domain/types';
 import { confirmedDecision, requireEdit, UserError, type Deps } from './service';
 
@@ -114,7 +115,7 @@ export async function submitResult(deps: Deps, issueId: string, input: ResultInp
   const root = experiment.work[0]?.key;
   if (!applied || !root) return;
   const outcome = input.outcome === 'inconclusive' ? 'inconclusive, so nothing the team believed has changed' : input.outcome;
-  const text = `${input.synthetic ? '[Synthetic test data] ' : ''}Result recorded in AIxLab: ${outcome}. Best choice now: ${choiceAfter}.`;
+  const text = `${input.synthetic ? '[Synthetic test data] ' : ''}Result recorded in AIxLab: ${outcome}. Best choice now: ${plain(choiceAfter)}.`;
   // The result is already saved; a missing comment must not make it look lost.
   await deps.work.comment(root, text).catch((error: unknown) => console.warn('result comment failed', error instanceof Error ? error.message : 'unknown'));
 }
