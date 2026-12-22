@@ -45,10 +45,11 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - 17 tests pass: restart, simultaneous start, retry, stale edit, invalid data, all-or-nothing writes, access, migration.
 - Not tested live: a user without edit permission, and a second site. The `installation`, `experiment`, `finding` and `agent-task` entities are defined but nothing writes them yet.
 
-## Milestone 3: IN PROGRESS (code complete, not deployed)
-- Confluence and Teamwork Graph sources, live per-viewer evidence, merged provenance, schema migration 1 to 2. 25 tests, types and build pass.
-- Evidence titles are no longer stored, so a viewer cannot learn the name of an item they may not open.
+## Milestone 3: COMPLETE
+- Owner approved four read scopes on 2026-12-22; version 3.0.0 is installed on the demo site's Jira and Confluence.
+- Live on TD-4: Jira links, similar Jira items, a linked Confluence page and Teamwork Graph related work. TD-6 came from both Jira and the graph and shows once with both reasons. Evidence: `docs/evidence/m3/`.
+- Evidence titles are never stored; each viewer loads them with their own permissions. TD-2 upgraded from schema 1 to 2 live.
 - `shareable()` strips graph-only evidence; the remote agent (Milestone 8) must use it.
-- BLOCKED on owner approval of four new read scopes: `search:confluence`, `read:page:confluence`, `read:graph:issue:jira`, `read:graph:goal:atlassian`, plus connecting the app to Confluence.
-- After approval: `forge deploy -e development --approve MAJOR_VERSION_RULE`, upgrade the Jira install, install on Confluence, then verify live.
-- Unknown until then: whether the graph returns this site's links. Browser-session queries came back empty even for old linked items.
+- Goals through the graph: tested with fakes only. The site's "Atlassian Home for Jira Cloud" app is disabled, so no work item can be linked to a goal. PENDING owner decision to enable it. Test goal: GCJQEMPD-34.
+- Test data created (all labelled): TD-4, TD-5, TD-6, Confluence page 3047425 in the M0003 space, goal GCJQEMPD-34.
+- When a graph scope is withheld the API returns fewer rows, not an error, so "Nothing found" can also mean "not granted".
