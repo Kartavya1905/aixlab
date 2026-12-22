@@ -16,7 +16,7 @@ Code: https://github.com/Kartavya1905/aixlab
 
 ## Upload steps
 1. Open youtube.com with your own account. Select **Create**, then **Upload video**.
-2. Choose the file: `submission/video/AIxLab_Final_Demo.mp4` if your narration is ready, otherwise `submission/video/AIxLab_Final_Demo_SILENT_V2.mp4` (4:32, captions are in the picture).
+2. Choose the file: `submission/video/AIxLab_Final_Demo.mp4` if your narration is ready, otherwise `submission/video/AIxLab_Final_Demo_SILENT_V3.mp4` (4:32, captions are in the picture).
 3. Paste the title and description above. Thumbnail: `submission/demo-assets/thumbnail.png`.
 4. Audience: **No, it's not made for kids**.
 5. Visibility: **Public**, then **Publish**. Unlisted and private videos are not accepted.

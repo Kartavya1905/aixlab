@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 const here = (name) => fileURLToPath(new URL(name, import.meta.url));
 const [voice, out = here('AIxLab_Final_Demo.mp4')] = process.argv.slice(2);
 if (!voice) throw new Error('Give the path of your recording');
-const video = here('AIxLab_Final_Demo_SILENT_V2.mp4');
+const video = here('AIxLab_Final_Demo_SILENT_V3.mp4');
 const seconds = (file) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]));
 const length = seconds(video);
 if (seconds(voice) > length + 1) console.warn(`Your recording is longer than the video (${length.toFixed(0)} s). The end will be cut off.`);

@@ -95,10 +95,10 @@ Best for recording: **Purchase Approvals**. It is already filmed on TD-30, a fre
 | Screen recording | Created and verified | build/video/raw, 3 files | - |
 | Video editing script | Created and verified | submission/video/edit.mjs, build.mjs | - |
 | Transitions and overlays | Created and verified | In the silent video | - |
-| Final silent MP4 | Created and verified | submission/video/AIxLab_Final_Demo_SILENT_V2.mp4 (first version kept as backup) | - |
+| Final silent MP4 | Created and verified | submission/video/AIxLab_Final_Demo_SILENT_V3.mp4 (first version kept as backup) | - |
 | Video quality verification | Done on frames 4 seconds apart | AIxLab_Video_QA.md | Watch it once in full |
 | Video duration under 5 minutes | Verified, 4:32 | ffprobe | - |
-| Timecoded voice-over script | Prepared | AIxLab_Final_Voiceover_Script_V2.md | - |
+| Timecoded voice-over script | Prepared | AIxLab_Final_Voiceover_Script_V3.md | - |
 | User voice-over received | Not received | - | You record it |
 | Final narrated MP4 | Not created | add-voice.mjs is ready and tested with a test tone | Run it on your recording |
 | YouTube publication | Not done | Text ready in youtube-metadata.md | You upload |
@@ -153,7 +153,7 @@ Only the organizers decide who officially qualifies.
 ## 9. What only you can do
 | Required user action | Why Claude cannot complete it | Exact steps for me | Blocks what? | Urgency |
 |---|---|---|---|---|
-| Record the voice-over | It should be your voice | Play the silent video, read AIxLab_Final_Voiceover_Script_V2.md, save one audio file, send its path | Narrated video | By 10:00 am EST |
+| Record the voice-over | It should be your voice | Play the silent video, read AIxLab_Final_Voiceover_Script_V3.md, save one audio file, send its path | Narrated video | By 10:00 am EST |
 | Upload to YouTube | Publishing on your channel | youtube.com, Create, Upload video; paste youtube-metadata.md; add thumbnail.png; not made for kids; Public | Devpost | By 12:00 pm EST |
 | Personal details and eligibility | Only you can confirm them | Devpost, My projects, Edit project, Additional info: type, country, province or N/A, two opinion questions, three boxes | Submission | By 1:00 pm EST |
 | Submit | Needs your decision, and you accept the rules | Check the preview, then Submit | Entry | By 2:00 pm EST |
