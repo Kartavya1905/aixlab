@@ -1,6 +1,6 @@
 # Project state (updated 2026-12-22)
 
-- PROJECT_ROOT: `C:\Users\karta\Downloads\Claude Work\aixlab`
+- Everything lives in this repository; tools stay in the ignored `.tools` folder.
 - **Milestone 0: COMPLETE** (evidence: `docs/evidence/m0/`). 
 - Deadline: Codegeist closes 2026-12-22 12:00 pm PT. Owner decision: ignore the time limit, do what is best for the project.
 
