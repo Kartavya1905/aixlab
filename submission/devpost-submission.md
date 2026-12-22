@@ -1,6 +1,6 @@
 # Devpost submission
 
-Written to match the real form, read on 22 December 2026. **The draft was filled in on 22 December 2026, 5:50 am EST, and not submitted.** Still empty: video link, submitter type, country, province, organization, bonus prize, Forge experience, two opinion questions, three eligibility boxes.
+Written to match the real form, read on 22 December 2026. **The draft was filled in on 22 December 2026, 5:50 am EST, and not submitted.** Still empty: video link, submitter type, country, province, organization, Forge experience, two opinion questions, three eligibility boxes.
 Deadline: **22 December 2026, 12:00 pm Pacific (3:00 pm Eastern)**.
 
 **The form accepts only one bonus prize.** Suggested: Best Agents. It is our deepest integration, and it was run live in production.
@@ -70,7 +70,7 @@ Results depend on the team's estimates. The app has been tried by one person so 
 | Installation link | See below |
 | App ID | ed88260e-efd1-49be-9c8c-72747f74b035 |
 | Category | Apps for Business Teams |
-| Bonus prize | Best Agents - Rovo/Assignable agents |
+| Bonus prize | Best Agents - Rovo/Assignable agents (chosen by the owner, saved in the draft) |
 | Marketplace URL | Leave empty |
 | How much did it help you learn? | YOU |
 | How likely to use Forge again? | YOU |
