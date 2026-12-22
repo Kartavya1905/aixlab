@@ -72,3 +72,8 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Five kinds of test, each with a fixed statement of what it can and cannot show. Only a controlled test claims cause and effect.
 - Estimates carry a fingerprint of the explanations they were given for. If those change, the old numbers stop being used.
 - 45 tests, types, build and lint pass.
+
+## Milestone 7: COMPLETE
+- Version 3.4.0. Three views: Decision, Experiment, Learning. The Decision view opens with one answer, the question that could change it, and one main button. Numbers are behind "Explain the numbers". Live on TD-4. Evidence: `docs/evidence/m7/`.
+- Checked in Chrome with a local preview that runs the real handlers over in-memory storage (`npm run preview:local`): light, dark, 320px wide, loading, load failure, no edit permission. Tabs work with arrow, Home and End keys, every field has a label, and nothing scrolls sideways.
+- Dark mode was checked with Atlassian's real theme in the preview, not inside Jira. No screen reader was used.
