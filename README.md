@@ -9,3 +9,5 @@ It is an Atlassian Forge app for Jira, with a Rovo agent, an assignable agent an
 - Benchmark and tests: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md)
 - What it cannot do: [docs/LIMITATIONS.md](docs/LIMITATIONS.md)
 - Run or change it: [docs/SETUP.md](docs/SETUP.md)
+
+Licence: [MIT](LICENSE)
