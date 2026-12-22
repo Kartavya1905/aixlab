@@ -9,3 +9,7 @@ build/
 reference/explore-forge-remote-agent/
 apps/remote-agent/vercel/api/
 .vercel/
+
+# Kept off the public repository until the video is approved for publishing
+submission/video/AIxLab_Voiceover.wav
+submission/video/AIxLab_Final_Demo_WITH_VOICEOVER.mp4

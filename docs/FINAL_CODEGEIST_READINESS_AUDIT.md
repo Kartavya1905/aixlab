@@ -53,7 +53,7 @@ This replaces older statements below where they differ.
 | 12 | Testing and scientific evaluation | COMPLETE | 96 of 96 automated tests pass | NOT APPLICABLE | evidence/m12: 6,000 made-up cases; 1.23 points lost against 2.39 for acting at once | No study with real teams | P3 |
 | 13 | Production deployment and installation | PARTIAL | VERIFIED IN DEVELOPMENT | VERIFIED IN PRODUCTION on our site; NOT VERIFIED elsewhere | 2.6.0 installed; the link page opens | Install on a second site; try a second user | P1 |
 | 14 | Bonus-prize qualification | PARTIAL | 3 of 4 categories work | VERIFIED IN PRODUCTION for 3 | docs/BONUS_PRIZE_EVIDENCE.md | Choose one; Marketplace not entered | P2 |
-| 15 | Video, showcase and submission | PARTIAL | Silent video checked | NOT APPLICABLE | submission/ | Voice, YouTube, Devpost form, submission | P0 |
+| 15 | Video, showcase and submission | PARTIAL | Narrated video checked | NOT APPLICABLE | submission/ | YouTube, Devpost form, submission | P0 |
 
 ## 3. Gaps reported earlier
 | Gap | Result | Detail |
@@ -99,8 +99,8 @@ Best for recording: **Purchase Approvals**. It is already filmed on TD-30, a fre
 | Video quality verification | Done on frames 4 seconds apart | AIxLab_Video_QA.md | Watch it once in full |
 | Video duration under 5 minutes | Verified, 4:32 | ffprobe | - |
 | Timecoded voice-over script | Prepared | AIxLab_Final_Voiceover_Script_V3.md | - |
-| User voice-over received | Not received | - | You record it |
-| Final narrated MP4 | Not created | add-voice.mjs is ready and tested with a test tone | Run it on your recording |
+| User voice-over received | Received | submission/video/AIxLab_Voiceover.wav | - |
+| Final narrated MP4 | Created and checked | submission/video/AIxLab_Final_Demo_WITH_VOICEOVER.mp4 | - |
 | YouTube publication | Not done | Text ready in youtube-metadata.md | You upload |
 | Public YouTube URL | Does not exist | - | After upload |
 
@@ -127,7 +127,7 @@ Only the organizers decide who officially qualifies.
 | Working application | Done | Production 2.6.0 | - | - |
 | Judge installation link | Works as a page; install untested | submission/installation-guide.md | Test on another site | You |
 | Screenshots | Done | submission/demo-assets, 6 images | Upload | You, or Claude with your approval |
-| Final demo video | Silent version done | submission/video | Voice recommended | You |
+| Final demo video | Narrated version done | submission/video | YouTube upload | You |
 | Public YouTube URL | Missing | - | Upload as Public | You |
 | Main category selected | Not yet: Apps for Business Teams | - | Choose | You, or Claude with your approval |
 | Bonus category selections | Not yet: one only | - | Choose | You decide |
@@ -139,10 +139,10 @@ Only the organizers decide who officially qualifies.
 ## 8. Priorities
 | Priority | Task | Milestone | Why it matters | Dependency | Responsible | Status |
 |---|---|---|---|---|---|---|
-| P0 | Put the video on YouTube, Public | 15 | Required | Voice, or use the silent version | You | Open |
+| P0 | Put the video on YouTube, Public | 15 | Required | Narrated video is ready | You | Open |
 | P0 | Fill in the Devpost form | 15 | Required | YouTube link, your details | Both | Open, text ready |
 | P0 | Submit and check the confirmation | 15 | Required | The two above | You approve | Open |
-| P1 | Record the voice-over and make the narrated video | 15 | Presentation is 20% of the score | Your voice | You, then Claude | Open |
+| P1 | Record the voice-over and make the narrated video | 15 | Presentation is 20% of the score | Your voice | You, then Claude | Done |
 | P1 | Install from the link on a second site | 13 | Judges must be able to install it | Second site with admin rights | You | Open |
 | P1 | Try the app as a second person | 13 | Confirms permissions with real accounts | Second account | You | Open |
 | P2 | See a goal through Teamwork Graph | 3 | Makes that bonus stronger | Atlassian Home | You | Blocked |
@@ -153,7 +153,7 @@ Only the organizers decide who officially qualifies.
 ## 9. What only you can do
 | Required user action | Why Claude cannot complete it | Exact steps for me | Blocks what? | Urgency |
 |---|---|---|---|---|
-| Record the voice-over | It should be your voice | Play the silent video, read AIxLab_Final_Voiceover_Script_V3.md, save one audio file, send its path | Narrated video | By 10:00 am EST |
+| Record the voice-over | It should be your voice | Play the silent video, read AIxLab_Final_Voiceover_Script_V3.md, save one audio file, send its path | Narrated video | Done |
 | Upload to YouTube | Publishing on your channel | youtube.com, Create, Upload video; paste youtube-metadata.md; add thumbnail.png; not made for kids; Public | Devpost | By 12:00 pm EST |
 | Personal details and eligibility | Only you can confirm them | Devpost, My projects, Edit project, Additional info: type, country, province or N/A, two opinion questions, three boxes | Submission | By 1:00 pm EST |
 | Submit | Needs your decision, and you accept the rules | Check the preview, then Submit | Entry | By 2:00 pm EST |
@@ -281,7 +281,7 @@ Only the organizers decide who officially qualifies.
 | Purchase Approvals demo | Ready | None |
 | Product Launch demo | Ready | None |
 | Silent video | Ready | None |
-| Final narrated video | Missing | Your voice |
+| Final narrated video | Ready | - |
 | GitHub | Ready | None |
 | Marketplace | Not entered | Your approval |
 | Devpost | Draft, 1 of 5 steps | YouTube link, your details |
