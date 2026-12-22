@@ -38,3 +38,9 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - 10 tests, type check, UI build and `forge lint` pass.
 - Work from `apps/forge`: `source ../../scripts/env.sh && npm run build && npm test && forge deploy -e development --non-interactive`.
 - For later: `rovo:mcp` apps need `app.rovo` metadata from 2027-01-05; agent connector push notifications make Jira call GetTask, a likely fix for the stale-reply finding.
+
+## Milestone 2: COMPLETE
+- Deployed to development as 2.1.0; all entity indexes ACTIVE.
+- Live on TD-2: the Milestone 1 draft migrated, an objective saved, and a stale save from a second tab was rejected (`CONDITIONAL_CHECK_FAILED` in the log). Evidence: `docs/evidence/m2/`.
+- 17 tests pass: restart, simultaneous start, retry, stale edit, invalid data, all-or-nothing writes, access, migration.
+- Not tested live: a user without edit permission, and a second site. The `installation`, `experiment`, `finding` and `agent-task` entities are defined but nothing writes them yet.

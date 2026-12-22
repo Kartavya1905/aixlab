@@ -30,3 +30,14 @@ Jira panel (ui/, Custom UI)      Assignable agent (M8)      MCP tools (M11)
 3. **Jira enforces access.** Reads run as the current user before any stored decision is returned.
 4. **Language reasoning goes through Rovo**, never Forge LLM (no free allowance). LLM output is only ever a proposal the user confirms.
 5. **No quantitative recommendation before confirmation.** `recommend()` refuses an unconfirmed decision.
+
+## Storage (Milestone 2)
+Forge Custom Entity Store, six entities with one shape: `version`, `group`, `sort`, `data`.
+
+- **Validation:** Zod schemas in `domain/types.ts` check every write and every read.
+- **Conflicts:** each write names the version it replaces; Forge rejects it if the record moved on.
+- **Atomic:** all changes and their audit entry commit in one transaction (limit 25 operations).
+- **Idempotent:** the audit key contains the request id, so a retried request cannot apply twice.
+- **Tenants:** Forge namespaces storage per app, environment and installation. We rely on that platform guarantee; we have not tested it with a second site.
+- **Permissions:** view access is checked by reading the issue as the user; edits also need Jira's Edit permission.
+- **Migrations:** `store/migrations.ts` upgrades one schema version at a time, on first read.

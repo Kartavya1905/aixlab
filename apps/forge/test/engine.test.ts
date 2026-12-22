@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { Decision, Experiment, Finding } from '../src/domain/types';
-import { bestAction, priorBeliefs, valueExperiment } from '../src/engine/decision';
+import type { Decision, Finding } from '../src/domain/types';
+import { bestAction, priorBeliefs, valueExperiment, type Candidate } from '../src/engine/decision';
 import { recommend } from '../src/engine/experiment';
 import { assessReuse } from '../src/engine/finding';
 import { advance } from '../src/agent/coordinator';
 
 const decision: Decision = {
-  id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: 'o', confirmed: true, evidence: [], createdAt: '', updatedAt: '',
+  schema: 1, version: 1, unknowns: [], id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' }, confirmed: true, evidence: [], createdAt: '', updatedAt: '',
   hypotheses: [
     { id: 'H1', statement: '', prior: 0.6, priorSource: 'assumed' },
     { id: 'H2', statement: '', prior: 0.4, priorSource: 'assumed' },
@@ -16,8 +16,8 @@ const decision: Decision = {
     { id: 'B', name: 'B', utility: { H1: 30, H2: 90 } },
   ],
 };
-const experiment: Experiment = {
-  id: 'E', name: 'E', cost: 5, delayCost: 1, downside: 1,
+const experiment: Candidate = {
+  id: 'E', cost: 5, delayCost: 1, downside: 1,
   outcomes: [
     { id: 'positive', likelihood: { H1: 0.8, H2: 0.3 } },
     { id: 'negative', likelihood: { H1: 0.2, H2: 0.7 } },
@@ -55,7 +55,7 @@ describe('value of information', () => {
 
 describe('finding reuse', () => {
   const context = { population: 'New users', mechanism: 'Onboarding complexity', metric: 'Activation' };
-  const finding: Finding = { id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
+  const finding: Finding = { schema: 1, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
   const now = new Date('2026-12-22');
   it('labels by compatibility', () => {
     expect(assessReuse(finding, context, now).label).toBe('Likely reusable');

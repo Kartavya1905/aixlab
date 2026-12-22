@@ -4,6 +4,26 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
+  storage:
+    entities: # one shared shape: version for conflict checks, group/sort for lookups, data for the record
+      - name: decision
+        attributes: { version: { type: integer }, group: { type: string }, sort: { type: string }, data: { type: any } }
+        indexes: [{ name: by-group, partition: [group], range: [sort] }]
+      - name: experiment
+        attributes: { version: { type: integer }, group: { type: string }, sort: { type: string }, data: { type: any } }
+        indexes: [{ name: by-group, partition: [group], range: [sort] }]
+      - name: finding
+        attributes: { version: { type: integer }, group: { type: string }, sort: { type: string }, data: { type: any } }
+        indexes: [{ name: by-group, partition: [group], range: [sort] }]
+      - name: agent-task
+        attributes: { version: { type: integer }, group: { type: string }, sort: { type: string }, data: { type: any } }
+        indexes: [{ name: by-group, partition: [group], range: [sort] }]
+      - name: audit
+        attributes: { version: { type: integer }, group: { type: string }, sort: { type: string }, data: { type: any } }
+        indexes: [{ name: by-group, partition: [group], range: [sort] }]
+      - name: installation
+        attributes: { version: { type: integer }, group: { type: string }, sort: { type: string }, data: { type: any } }
+        indexes: [{ name: by-group, partition: [group], range: [sort] }]
 modules:
   jira:issuePanel:
     - key: aixlab-panel

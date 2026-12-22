@@ -1,12 +1,12 @@
 // Experiment engine: compares candidates in one utility unit and may reject them all.
-import type { Decision, Experiment } from '../domain/types';
-import { bestAction, ModelError, priorBeliefs, valueExperiment, type ExperimentValue } from './decision';
+import type { Decision } from '../domain/types';
+import { bestAction, ModelError, priorBeliefs, valueExperiment, type Candidate, type ExperimentValue } from './decision';
 
 export type Recommendation =
-  | { kind: 'experiment'; experiment: Experiment; value: ExperimentValue; ranked: ExperimentValue[] }
+  | { kind: 'experiment'; experiment: Candidate; value: ExperimentValue; ranked: ExperimentValue[] }
   | { kind: 'act-now'; actionId: string; ranked: ExperimentValue[] };
 
-export function recommend(decision: Decision, candidates: Experiment[]): Recommendation {
+export function recommend(decision: Decision, candidates: Candidate[]): Recommendation {
   if (!decision.confirmed || !decision.objective) {
     throw new ModelError('Confirm the objective and actions before comparing experiments');
   }

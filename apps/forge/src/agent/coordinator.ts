@@ -1,5 +1,9 @@
 // Agent coordinator: the experiment workflow as a pure state machine.
 // The Jira panel and the assignable agent (Milestone 8) both drive this one machine.
+import type { AgentTask } from '../domain/types';
+
+export type TaskState = AgentTask['state'];
+
 const TRANSITIONS = {
   'context-requested': { prepared: 'awaiting-objective' },
   'awaiting-objective': { 'objective-confirmed': 'evaluating' },
@@ -9,9 +13,8 @@ const TRANSITIONS = {
   updating: { 'learning-published': 'completed' },
   completed: {},
   cancelled: {},
-} as const satisfies Record<string, Record<string, string>>;
+} as const satisfies Record<TaskState, Partial<Record<string, TaskState>>>;
 
-export type TaskState = keyof typeof TRANSITIONS;
 export type TaskEvent = 'prepared' | 'objective-confirmed' | 'experiment-recommended' | 'act-now'
   | 'approved' | 'rejected' | 'result-submitted' | 'learning-published' | 'cancel';
 

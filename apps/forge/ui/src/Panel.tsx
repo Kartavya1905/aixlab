@@ -1,15 +1,61 @@
 import { invoke, router } from '@forge/bridge';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Decision } from '../../src/domain/types';
 
-type Reply<T> = { ok: true; data: T } | { ok: false; error: string };
-interface PanelData { issue: { key: string; summary: string }; decision: Decision | null }
+type Reply<T> = { ok: true; data: T } | { ok: false; error: string; conflict?: boolean };
+interface PanelData { issue: { key: string; summary: string }; decision: Decision | null; history: HistoryItem[] }
+interface HistoryItem { id: string; action: string; at: string }
 interface Unavailable { source: string; reason: string }
 
-async function call<T>(name: string): Promise<T> {
-  const reply = (await invoke(name)) as Reply<T>;
-  if (!reply.ok) throw new Error(reply.error);
+class ReplyError extends Error {
+  constructor(message: string, readonly conflict: boolean) { super(message); }
+}
+
+async function call<T>(name: string, payload?: Record<string, unknown>): Promise<T> {
+  const reply = (await invoke(name, payload)) as Reply<T>;
+  if (!reply.ok) throw new ReplyError(reply.error, reply.conflict === true);
   return reply.data;
+}
+
+const HISTORY_LABELS: Record<string, string> = {
+  started: 'Decision started', migrated: 'Moved to the new storage format', 'objective-set': 'Objective saved',
+};
+
+function ObjectiveForm({ decision, onSaved, onConflict }: { decision: Decision; onSaved: () => Promise<void>; onConflict: () => Promise<void> }) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // One id per intended save: retrying after a lost reply cannot apply it twice.
+  const requestId = useRef(crypto.randomUUID());
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const statement = String(new FormData(event.currentTarget).get('statement') ?? '');
+    setBusy(true);
+    setError(null);
+    try {
+      await call('setObjective', { requestId: requestId.current, version: decision.version, statement, utilityUnit: 'points' });
+      requestId.current = crypto.randomUUID();
+      await onSaved();
+    } catch (e) {
+      setError((e as Error).message);
+      if (e instanceof ReplyError && e.conflict) {
+        requestId.current = crypto.randomUUID();
+        await onConflict();
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit}>
+      <label htmlFor="objective">What are you trying to achieve?</label>
+      <input id="objective" name="statement" required maxLength={500} autoComplete="off" key={decision.version}
+        defaultValue={decision.objective?.statement ?? ''} placeholder="For example: raise activation before launch" />
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save objective'}</button>
+    </form>
+  );
 }
 
 export function Panel() {
@@ -24,13 +70,15 @@ export function Panel() {
   }, []);
   useEffect(load, [load]);
 
+  const refresh = async () => setData(await call<PanelData>('loadPanel'));
+
   const start = async () => {
     setBusy(true);
     setError(null);
     try {
       const result = await call<{ decision: Decision; unavailable: Unavailable[] }>('startDecision');
       setUnavailable(result.unavailable);
-      setData((d) => d && { ...d, decision: result.decision });
+      await refresh();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -46,7 +94,7 @@ export function Panel() {
   );
   if (!data) return <main>{problem ?? <p className="muted" role="status">Loading AIxLab…</p>}</main>;
 
-  const { decision } = data;
+  const { decision, history } = data;
   if (!decision) {
     return (
       <main>
@@ -65,6 +113,7 @@ export function Panel() {
       <p className="label">Decision draft</p>
       <h2>{decision.question}</h2>
       {problem}
+      <ObjectiveForm decision={decision} onSaved={refresh} onConflict={refresh} />
       <section>
         <h3>Connected work</h3>
         {decision.evidence.length === 0
@@ -78,7 +127,13 @@ export function Panel() {
           )}
         {unavailable.map((u) => <p key={u.source} className="muted">Could not read {u.source}: {u.reason}</p>)}
       </section>
-      <p className="muted">Draft saved. No recommendation yet: the objective and possible actions have not been confirmed.</p>
+      <p className="muted">No recommendation yet: the objective and possible actions have not been confirmed.</p>
+      <details>
+        <summary>History</summary>
+        <ul>
+          {history.map((h) => <li key={h.id}>{HISTORY_LABELS[h.action] ?? h.action}, {new Date(h.at).toLocaleString()}</li>)}
+        </ul>
+      </details>
     </main>
   );
 }

@@ -1,6 +1,8 @@
 // Decision engine: deterministic expected utility, Bayes and value of information.
 import type { Action, Decision, Experiment, Hypothesis } from '../domain/types';
 
+/** The part of an experiment the math needs. */
+export type Candidate = Pick<Experiment, 'id' | 'outcomes' | 'cost' | 'delayCost' | 'downside'>;
 type Beliefs = Record<string, number>;
 type Model = Pick<Decision, 'actions' | 'hypotheses'>;
 const EPS = 1e-6;
@@ -41,7 +43,7 @@ export function bestAction(actions: Action[], beliefs: Beliefs): { action: Actio
   return scored.reduce((best, next) => (next.utility > best.utility + EPS ? next : best));
 }
 
-function checkExperiment(experiment: Experiment, beliefs: Beliefs): void {
+function checkExperiment(experiment: Candidate, beliefs: Beliefs): void {
   for (const [name, value] of Object.entries({
     cost: experiment.cost, delayCost: experiment.delayCost, downside: experiment.downside,
   })) {
@@ -76,7 +78,7 @@ export interface ExperimentValue {
   changeProbability: number;
 }
 
-export function valueExperiment(model: Model, experiment: Experiment): ExperimentValue {
+export function valueExperiment(model: Model, experiment: Candidate): ExperimentValue {
   const beliefs = priorBeliefs(model.hypotheses);
   checkExperiment(experiment, beliefs);
   const current = bestAction(model.actions, beliefs);

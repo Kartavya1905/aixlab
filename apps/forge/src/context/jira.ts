@@ -1,8 +1,7 @@
 // Jira adapter. Always calls as the current user, so Jira enforces their permissions.
 import api, { route } from '@forge/api';
+import { AccessError } from '../service';
 import type { ContextSource, IssueContext } from './types';
-
-export class AccessError extends Error {}
 
 interface LinkedIssue { id: string; key: string; fields: { summary: string } }
 
@@ -30,3 +29,9 @@ export const jiraSource: ContextSource = {
   name: 'jira',
   related: async (issue) => ({ available: true, evidence: issue.evidence }),
 };
+
+export async function canEditIssue(issueId: string): Promise<boolean> {
+  const response = await api.asUser().requestJira(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=EDIT_ISSUES`);
+  if (!response.ok) return false;
+  return (await response.json()).permissions?.EDIT_ISSUES?.havePermission === true;
+}

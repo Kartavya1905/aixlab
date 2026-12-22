@@ -18,3 +18,10 @@ button:disabled { cursor: default; color: var(--ds-text-disabled, #080f214a); ba
 button:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px; }
 .notice { padding: 12px; margin-bottom: 12px; border-radius: 6px; background: var(--ds-background-danger, #ffeceb); }
 .notice p:last-child { margin: 0; }
+form { margin: 0 0 12px; }
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+input { box-sizing: border-box; width: 100%; font: inherit; color: inherit; padding: 6px 8px; margin-bottom: 8px; border-radius: 6px;
+  border: 1px solid var(--ds-border-input, #8c8f97); background: var(--ds-background-input, #fff); }
+input:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: -1px; }
+summary { cursor: pointer; min-height: 24px; color: var(--ds-text-subtle, #505258); }
+.error { color: var(--ds-text-danger, #ae2e24); }
