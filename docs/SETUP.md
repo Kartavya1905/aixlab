@@ -25,3 +25,24 @@ The Forge CLI keeps its credentials in the OS credential store and its settings 
 ## Reference (Apache-2.0, unmodified)
 
 A scenario simulator with in-memory task storage: tasks are lost on restart, and replies come from YAML scenarios. It is reference only; AIxLab must not depend on it.
+
+## Work on AIxLab
+
+All commands run in Git Bash after `source scripts/env.sh` from the project root.
+
+| Task | Where | Command |
+|---|---|---|
+| Check the app | `apps/forge` | `npm run build && npm test` |
+| Preview the panel with sample data | `apps/forge` | `npm run preview:local`, then open http://localhost:5190 |
+| Check the agent service | `apps/remote-agent` | `npm run build && npm test` |
+| Run the agent service here | `apps/remote-agent` | `npm start` (port 5191) |
+| Benchmark | `apps/forge` | `npm run evaluate` |
+| Call the MCP tools | root | `node scripts/mcp-check.mjs TD-4` |
+
+## Deploy to the development site
+
+1. The agent service needs a public https address. For testing, a temporary one: `.tools/node_modules/cloudflared/bin/cloudflared.exe tunnel --url http://127.0.0.1:5191`.
+2. In `apps/forge`: `export REMOTE_BASE_URL=<that address>`, then `forge deploy -e development --non-interactive`.
+3. After a change to permissions or the address: `forge install -e development --upgrade`.
+
+For a permanent address, `npm run build:vercel` in `apps/remote-agent` fills the `vercel/` folder, which is ready to deploy.
