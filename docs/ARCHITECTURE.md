@@ -43,6 +43,7 @@ Forge Custom Entity Store, six entities with one shape: `version`, `group`, `sor
 - **Atomic:** all changes and their audit entry commit in one transaction (limit 25 operations).
 - **Idempotent:** the audit key contains the request id, so a retried request cannot apply twice.
 - **Tenants:** Forge namespaces storage per app, environment and installation. We rely on that platform guarantee; we have not tested it with a second site.
+- **Personal data:** no account id is stored. Jira records who created each work item.
 - **Permissions:** view access is checked by reading the issue as the user; edits also need Jira's Edit permission.
 - **Migrations:** `store/migrations.ts` upgrades one schema version at a time, on first read.
 

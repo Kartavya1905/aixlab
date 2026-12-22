@@ -56,6 +56,7 @@ export class Repository {
   }
 
   /**
+   * No account id is stored: Jira already records who created each work item, and AIxLab never needs it.
    * Saves all changes and one audit entry together, or nothing.
    * Returns false when this exact request was already applied, so callers can retry safely.
    */
@@ -63,7 +64,7 @@ export class Repository {
     const auditId = `${request.decisionId}:${request.id}`;
     const writes = [...changes.map((c) => this.row(c)), this.row({
       entity: 'audit',
-      record: { schema: model.SCHEMA, id: auditId, version: 0, decisionId: request.decisionId, requestId: request.id, actor: request.actor, action: request.action, at: request.at },
+      record: { schema: model.SCHEMA, id: auditId, version: 0, decisionId: request.decisionId, requestId: request.id, actor: request.actor === 'system' ? 'system' : 'person', action: request.action, at: request.at },
     })];
     try {
       await this.backend.commit(writes);

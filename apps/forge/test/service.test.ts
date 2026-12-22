@@ -181,6 +181,11 @@ describe('validation and access', () => {
       [{ entity: 'agent-task', record: task }, { entity: 'decision', record: { ...decision, version: 9 } }])).rejects.toThrow(ConflictError);
     expect(await deps.repo.get('agent-task', 't1')).toBeNull();
   });
+  it('never stores an account id', async () => {
+    const { deps, backend } = setup();
+    await startDecision(deps, '1');
+    expect(JSON.stringify([...backend.rows.values()])).not.toContain(deps.actor);
+  });
   it('blocks people who cannot see or edit the work item', async () => {
     const hidden = setup({ readIssue: async () => { throw new AccessError('no'); } });
     await expect(startDecision(hidden.deps, '1')).rejects.toThrow(AccessError);
