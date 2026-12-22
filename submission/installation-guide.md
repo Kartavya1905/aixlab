@@ -2,10 +2,10 @@
 
 You need a Jira Cloud site where you are an administrator, with Rovo turned on. Confluence is optional.
 
-<!-- INSTALL LINK: added once the production version is approved and deployed -->
+**Installation link:** PASTE_LINK_HERE
 
 ## 1. Install
-Open the installation link, choose your site, review the permissions and confirm.
+Open the installation link, select **Get app**, choose your site and **Jira**, review the permissions and confirm. To use Confluence pages as evidence, repeat this for **Confluence**.
 
 ## 2. Try the panel (about 3 minutes)
 1. Create a Jira work item, for example "Improve onboarding activation before launch".
