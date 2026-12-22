@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { analyse } from './engine/analysis';
 import { basisOf, compare } from './engine/experiment';
-import { experimentDesign, proposal as proposalSchema, SCHEMA, type Decision, type Experiment, type ExperimentDesign, type Proposal } from './domain/types';
+import { distinct, experimentDesign, proposal as proposalSchema, SCHEMA, type Decision, type Experiment, type ExperimentDesign, type Proposal } from './domain/types';
 import type { WorkPort } from './context/jira-work';
 import { gather, type ContextSource, type Evidence, type IssueContext } from './context/types';
 import { ValidationError, type Repository } from './store/repository';
@@ -32,6 +32,9 @@ export async function requireEdit(deps: Deps, issueId: string) {
 async function openExperiments(deps: Deps, decision: Decision): Promise<Experiment[]> {
   return (await deps.repo.list('experiment', decision.id)).filter((e) => e.status !== 'rejected').sort((a, b) => a.id.localeCompare(b.id));
 }
+
+/** While a test runs, its explanations must stay as they are. */
+const testRunning = async (deps: Deps, decision: Decision) => (await openExperiments(deps, decision)).some((e) => e.status === 'approved' || e.status === 'running');
 
 export async function loadPanel(deps: Deps, issueId: string) {
   const issue = await deps.readIssue(issueId);
@@ -114,6 +117,7 @@ export async function saveProposal(deps: Deps, issueRef: string, raw: string): P
   if (invented.length) return { saved: false, problems: invented.slice(0, 10).map((id) => `"${id.slice(0, 80)}" is not an evidence id for this work item`) };
 
   const current = await startDecision(deps, issue.id);
+  if (await testRunning(deps, current)) return { saved: false, problems: ['A test is running on the current explanations. Its result must be recorded in the AIxLab panel first.'] };
   const at = deps.now().toISOString();
   await deps.repo.apply({ id: crypto.randomUUID(), actor: deps.actor, action: 'suggested', at, decisionId: current.id },
     [{ entity: 'decision', record: { ...current, proposal: parsed.data, updatedAt: at } }]);
@@ -134,9 +138,11 @@ export async function confirmDecision(deps: Deps, issueId: string, input: Confir
   if (!current) throw new Error('Start a decision first');
   const evidence = [...cited(input.hypotheses)];
   const known = new Set([...current.evidence.map((e) => e.id), ...(current.proposal ? cited(current.proposal.hypotheses) : [])]);
-  if ((await openExperiments(deps, current)).some((e) => e.status === 'approved' || e.status === 'running')) {
+  if (await testRunning(deps, current)) {
     throw new UserError('A test is running on these explanations. Record its result before changing them.');
   }
+  if (!distinct(input.actions)) throw new UserError('Two options are the same. Change or remove one.');
+  if (!distinct(input.hypotheses.map((h) => h.statement))) throw new UserError('Two explanations are the same. Change or remove one.');
   if (evidence.some((id) => !known.has(id))) throw new ValidationError(`Unknown evidence on ${issue.key}`);
   // Numbers the team already gave survive an edit as long as the wording they were given for is unchanged.
   const same = (a: string, b: string) => a.trim() === b.trim();
@@ -161,6 +167,17 @@ export async function confirmDecision(deps: Deps, issueId: string, input: Confir
     },
   }]);
   return (await deps.repo.decisionForIssue(issueId, deps.now()))!;
+}
+
+/** Drops an unreviewed suggestion and leaves everything the team confirmed as it was. */
+export async function discardProposal(deps: Deps, issueId: string, input: { requestId: string; version: number }): Promise<void> {
+  await deps.readIssue(issueId);
+  await requireEdit(deps, issueId);
+  const current = await deps.repo.decisionForIssue(issueId, deps.now());
+  if (!current) throw new Error('Start a decision first');
+  const at = deps.now().toISOString();
+  await deps.repo.apply({ id: input.requestId, actor: deps.actor, action: 'suggestion-discarded', at, decisionId: current.id },
+    [{ entity: 'decision', record: { ...current, version: input.version, proposal: null, updatedAt: at } }]);
 }
 
 /** Percentages for each explanation and 0-100 scores for each option under each explanation, all given by the team. */
@@ -220,7 +237,7 @@ export async function addExperiment(deps: Deps, issueId: string, input: { reques
   await deps.readIssue(issueId);
   await requireEdit(deps, issueId);
   const decision = await confirmedDecision(deps, issueId);
-  if ((await openExperiments(deps, decision)).length >= MAX_EXPERIMENTS) throw new ValidationError('Too many tests');
+  if ((await openExperiments(deps, decision)).length >= MAX_EXPERIMENTS) throw new UserError(`Only ${MAX_EXPERIMENTS} tests can be listed. Remove one first.`);
   await addDesigns(deps, decision, [input.design], 'team', input.requestId);
 }
 

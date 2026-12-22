@@ -2,7 +2,7 @@
 
 | Check | Result |
 |---|---|
-| App tests (`apps/forge`, `npm test`) | 76 pass |
+| App tests (`apps/forge`, `npm test`) | 82 pass |
 | Agent service tests (`apps/remote-agent`, `npm test`) | 14 pass |
 | Type checks and builds | pass |
 | Live checks on the demo site | see PROJECT_STATE.md and `evidence/` |

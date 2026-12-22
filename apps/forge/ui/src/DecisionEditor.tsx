@@ -29,10 +29,11 @@ function Cited({ label, ids, context }: { label: string; ids: string[]; context:
 const oneLine = (value: string) => value.replace(/\s*\n\s*/g, ' ');
 
 export function DecisionEditor({ decision, context, onSaved, onConflict, onCancel }: {
-  decision: Decision; context: ContextData | null; onSaved: () => Promise<void>; onConflict: () => Promise<void>; onCancel: (() => void) | null;
+  decision: Decision; context: ContextData | null; onSaved: () => Promise<void>; onConflict: (message: string) => Promise<void>; onCancel: (() => void) | null;
 }) {
   const [draft, setDraft] = useState(() => initial(decision));
   const { save, busy, error } = useSave('confirmDecision', onSaved, onConflict);
+  const discard = useSave('discardProposal', onSaved, onConflict);
   const setExplanation = (i: number, change: Partial<Explanation>) =>
     setDraft((d) => ({ ...d, hypotheses: replace(d.hypotheses, i, { ...d.hypotheses[i]!, ...change }) }));
 
@@ -86,9 +87,10 @@ export function DecisionEditor({ decision, context, onSaved, onConflict, onCance
         {draft.hypotheses.length < 5 && <button type="button" className="link" onClick={() => setDraft({ ...draft, hypotheses: [...draft.hypotheses, blank()] })}>Add an explanation</button>}
       </fieldset>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {(error ?? discard.error) && <p className="error" role="alert">{error ?? discard.error}</p>}
       <div className="actions">
         <button type="submit" className="primary" disabled={busy}>{busy ? 'Saving…' : 'Confirm these'}</button>
+        {decision.proposal && <button type="button" disabled={discard.busy} onClick={() => void discard.save({ version: decision.version })}>{discard.busy ? 'Discarding…' : 'Discard suggestion'}</button>}
         {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
       </div>
     </form>

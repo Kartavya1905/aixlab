@@ -1,6 +1,6 @@
 # Production verification
 
-Checked on 22 December 2026 on the owner's demo site. Production app 2.4.0 (the purchase approvals run used 2.3.0; the only change since is how percentages are rounded).
+Checked on 22 December 2026 on the owner's demo site. Rechecked in part on 2.6.0, see `FINAL_UI_COMPONENT_AUDIT.md`. Production app 2.4.0 (the purchase approvals run used 2.3.0; the only change since is how percentages are rounded).
 
 | Check | Status | What was seen | Evidence |
 |---|---|---|---|

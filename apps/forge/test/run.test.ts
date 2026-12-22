@@ -4,7 +4,7 @@ import type { NewWork } from '../src/context/jira-work';
 import { compareExperiments, findConsequentialUnknown, getDecision, getReusableFinding } from '../src/mcp/tools';
 import { loadFindings } from '../src/learning';
 import { approveExperiment, submitResult } from '../src/run';
-import { AccessError, addExperiment, confirmDecision, estimateExperiment, loadPanel, setEstimates, startDecision, type Deps } from '../src/service';
+import { AccessError, addExperiment, confirmDecision, discardProposal, estimateExperiment, loadPanel, saveProposal, setEstimates, startDecision, type Deps } from '../src/service';
 import { memoryBackend } from '../src/store/memory';
 import { Repository } from '../src/store/repository';
 
@@ -43,6 +43,24 @@ const readyWith = (first: string) => ready({}, 5, first);
 const only = async (deps: Deps) => (await loadPanel(deps, '1')).experiments[0]!;
 
 describe('running a test', () => {
+  it('a late suggestion cannot hide the result form, and one already waiting can be discarded', async () => {
+    const { deps, experimentId } = await ready();
+    const late = JSON.stringify({ objective: 'o', actions: ['A', 'B'], hypotheses: [claim('One'), claim('Two')] });
+    expect(await saveProposal(deps, '1', late)).toMatchObject({ saved: true });
+    await approveExperiment(deps, '1', { requestId: 'a', experimentId, version: 2 });
+    expect(await saveProposal(deps, '1', late)).toMatchObject({ saved: false });
+    const before = (await loadPanel(deps, '1')).decision!;
+    expect(before.proposal).not.toBeNull();
+    await discardProposal(deps, '1', { requestId: 'd', version: before.version });
+    const after = (await loadPanel(deps, '1')).decision!;
+    expect(after).toMatchObject({ proposal: null, confirmed: true, actions: before.actions, hypotheses: before.hypotheses });
+    await submitResult(deps, '1', { requestId: 'r', experimentId, version: (await only(deps)).version, outcome: 'no', note: '', synthetic: true });
+    expect((await only(deps)).status).toBe('finished');
+  });
+  it('only people who can edit may discard a suggestion', async () => {
+    const { deps } = await ready();
+    await expect(discardProposal({ ...deps, canEdit: async () => false }, '1', { requestId: 'd', version: 3 })).rejects.toThrow(AccessError);
+  });
   it('approval creates the six kinds of work once, linked to the decision', async () => {
     const { deps, items, links, experimentId } = await ready();
     const target = { requestId: 'go', experimentId, version: 2 };

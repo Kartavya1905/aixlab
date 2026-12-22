@@ -21,6 +21,13 @@ const suggestion = { objective: 'Raise activation', actions: ['Simplify onboardi
 const confirm = (requestId: string, version: number, objective = 'Raise activation'): ConfirmInput => ({ requestId, version, objective, actions: suggestion.actions, hypotheses: [claim('Too many steps'), claim('Value is unclear')] });
 
 describe('decisions', () => {
+  it('rejects options or explanations that repeat each other', async () => {
+    const { deps } = setup();
+    await startDecision(deps, '1');
+    const good = confirm('c', 1);
+    await expect(confirmDecision(deps, '1', { ...good, actions: ['Same', ' same'] })).rejects.toThrow(ValidationError);
+    await expect(confirmDecision(deps, '1', { ...good, hypotheses: [claim('Same'), claim('Same ')] })).rejects.toThrow(ValidationError);
+  });
   it('starts once and survives a restart', async () => {
     const { deps, backend } = setup();
     const decision = await startDecision(deps, '1');

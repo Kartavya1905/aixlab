@@ -9,11 +9,13 @@ import sample from './sample.json';
 
 const options = new URLSearchParams(location.search); // ?theme=dark &fail=1 &slow=1500 (ms) &readonly=1
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** For trying out recovery: which create call fails (2 = the second), and how many evidence lookups fail. */
+export const faults = { create: 0, loadContext: 0 };
 const created: { key: string; summary: string; label: string }[] = [];
 const deps: Deps = {
   work: {
     find: async (label) => created.filter((c) => c.label === label),
-    create: async ({ summary, label }) => { created.push({ key: `DEMO-${created.length + 10}`, summary, label }); return created.at(-1)!.key; },
+    create: async ({ summary, label }) => { if (--faults.create === 0) throw new Error('Jira said no'); created.push({ key: `DEMO-${created.length + 10}`, summary, label }); return created.at(-1)!.key; },
     link: async () => {}, comment: async () => {},
   },
   repo: new Repository(memoryBackend()), actor: 'local-user', now: () => new Date(), canEdit: async () => !options.has('readonly'),
@@ -23,7 +25,7 @@ const deps: Deps = {
 
 export async function invoke(name: string, payload: unknown) {
   await wait(options.has('slow') ? Number(options.get('slow')) || 60_000 : 150);
-  if (options.has('fail')) return { ok: false, error: 'AIxLab could not finish that. Please try again.' };
+  if (options.has('fail') || (name === 'loadContext' && faults.loadContext-- > 0)) return { ok: false, error: 'AIxLab could not finish that. Please try again.' };
   return handlers[name]!(deps, '1', JSON.parse(JSON.stringify(payload ?? null)));
 }
 export const rovo = {

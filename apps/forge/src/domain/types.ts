@@ -24,7 +24,7 @@ export const hypothesis = z.object({
   assumptions: z.array(text(300)).max(5), supporting: evidenceIds, conflicting: evidenceIds,
   prior: probability, priorSource: inputSource,
 });
-const distinct = (values: string[]) => new Set(values.map((v) => v.trim().toLowerCase())).size === values.length;
+export const distinct = (values: string[]) => new Set(values.map((v) => v.trim().toLowerCase())).size === values.length;
 /** What the language model may suggest. It has no numbers: model-made probabilities are not calibrated. */
 export const proposal = z.strictObject({
   objective: text(500),

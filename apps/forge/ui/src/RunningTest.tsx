@@ -19,7 +19,7 @@ export function RunningTest({ experiment, refresh, onLearned }: { experiment: Ex
   const [note, setNote] = useState('');
   const [synthetic, setSynthetic] = useState(false);
   const { save, busy, error } = useSave('submitResult', async () => { await refresh(); onLearned(); }, refresh);
-  const retry = useSave('approveExperiment', refresh, refresh);
+  const retry = useSave('approveExperiment', refresh, refresh, refresh);
   const target = { experimentId: experiment.id, version: experiment.version };
 
   if (experiment.status === 'approved') {

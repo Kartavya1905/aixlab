@@ -14,7 +14,7 @@ import { Tabs } from './Tabs';
 
 const HISTORY_LABELS: Record<string, string> = {
   started: 'Decision started', migrated: 'Moved to the new storage format', 'objective-set': 'Objective saved',
-  suggested: 'Rovo made a suggestion', confirmed: 'Objective, options and explanations confirmed', estimated: 'Team estimates saved',
+  suggested: 'Rovo made a suggestion', 'suggestion-discarded': 'Suggestion discarded', confirmed: 'Objective, options and explanations confirmed', estimated: 'Team estimates saved',
   'tests-suggested': 'Rovo suggested tests', 'test-added': 'Test added', 'test-estimated': 'Test estimates saved', 'test-removed': 'Test removed',
   'test-approved': 'Test approved', 'work-created': 'Jira work created', 'work-incomplete': 'Some Jira work could not be created', 'result-recorded': 'Result recorded',
   'agent-assigned': 'AIxLab agent assigned', 'agent-message': 'Reply sent to the agent', 'agent-finished': 'Agent finished', 'agent-cancelled': 'Agent stopped',
@@ -118,7 +118,9 @@ export function Panel() {
   if (!data) return <main>{problem ?? <div className="skeleton" role="status" aria-label="Loading AIxLab"><i /><i /><i /></div>}</main>;
 
   const { decision, analysis, experiments, advice, history } = data;
-  const saved = async () => { setEditing(null); await refresh(); };
+  const saved = async () => { setEditing(null); setError(null); await refresh(); };
+  /** The form is rebuilt with the newer version, so the reason has to be shown outside it. */
+  const conflict = async (message: string) => { await refresh(); setError(message); };
   if (!decision) {
     return (
       <main className="first">
@@ -149,7 +151,7 @@ export function Panel() {
             </div>
           </div>
         )}
-        {!choosing && <DecisionEditor key={decision.version} decision={decision} context={context} onConflict={refresh} onSaved={saved} onCancel={editing ? () => setEditing(null) : null} />}
+        {!choosing && <DecisionEditor key={decision.version} decision={decision} context={context} onConflict={conflict} onSaved={saved} onCancel={editing ? () => setEditing(null) : manual && !decision.proposal ? () => setManual(false) : null} />}
         <section><h3>Connected work</h3>{connected}</section>
       </main>
     );
@@ -159,7 +161,7 @@ export function Panel() {
       <main>
         {problem}
         <p className="goal">{decision.objective!.statement}</p>
-        <EstimateForm key={decision.version} decision={decision} onSaved={saved} onConflict={refresh} onEditOptions={() => setEditing('options')} />
+        <EstimateForm key={decision.version} decision={decision} onSaved={saved} onConflict={conflict} onEditOptions={() => setEditing('options')} />
       </main>
     );
   }
@@ -183,7 +185,7 @@ export function Panel() {
         },
         {
           key: 'experiment', label: 'Experiment',
-          content: <Experiments decision={decision} analysis={analysis} experiments={experiments} advice={advice} refresh={refresh}
+          content: <Experiments decision={decision} analysis={analysis} experiments={experiments} advice={advice} refresh={saved} onConflict={conflict}
             waiting={waiting} askRovo={() => void askRovo('Suggest ways to find out which explanation is right')} onLearned={() => setView('learning')} earlier={matches.length} />,
         },
         { key: 'learning', label: 'Learning', content: <><LearningCard experiments={experiments} /><EarlierFindings matches={matches} /></> },

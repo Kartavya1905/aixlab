@@ -7,4 +7,6 @@
 | **Teamwork Graph** | Work connected through the graph becomes evidence, with the reason it is related | Open "Connected work" in the panel |
 | **Marketplace** | Not entered | - |
 
-All three were used live in production. Proof: [docs/BONUS_PRIZE_EVIDENCE.md](../docs/BONUS_PRIZE_EVIDENCE.md)
+The Devpost form accepts only one bonus prize. Suggested: **Best Agents**.
+
+The first three were used live in production. Proof: [docs/BONUS_PRIZE_EVIDENCE.md](../docs/BONUS_PRIZE_EVIDENCE.md)

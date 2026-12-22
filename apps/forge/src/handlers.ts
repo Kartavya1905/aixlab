@@ -1,7 +1,7 @@
 // Every request the panel can make: validated input in, plain reply out. Forge and the local preview share this.
 import { z } from 'zod';
 import { experimentDesign } from './domain/types';
-import { AccessError, addExperiment, confirmDecision, estimateExperiment, loadContext, loadPanel, removeExperiment, setEstimates, startDecision, UserError, type Deps } from './service';
+import { AccessError, addExperiment, confirmDecision, discardProposal, estimateExperiment, loadContext, loadPanel, removeExperiment, setEstimates, startDecision, UserError, type Deps } from './service';
 import { loadFindings } from './learning';
 import { approveExperiment, submitResult } from './run';
 import { ConflictError } from './store/backend';
@@ -44,6 +44,7 @@ export const handlers: Record<string, Handler> = {
       statement: z.string(), prediction: z.string(), observable: z.string(), assumptions: strings, supporting: strings, conflicting: strings,
     })).min(2).max(5),
   }), confirmDecision),
+  discardProposal: handle('discardProposal', z.object({ requestId: z.uuid(), version: z.number().int().min(1) }), discardProposal),
   setEstimates: handle('setEstimates', z.object({
     requestId: z.uuid(), version: z.number().int().min(1), priors: numbers, utilities: z.record(z.string().max(120), numbers),
   }), setEstimates),

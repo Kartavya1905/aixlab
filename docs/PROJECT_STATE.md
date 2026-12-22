@@ -111,7 +111,7 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 
 ## Milestone 13 - deployment: COMPLETE
 
-- Agent service: https://aixlab-agent.vercel.app, free plan. Production app 2.4.0 is installed in Jira and Confluence on the demo site.
+- Agent service: https://aixlab-agent.vercel.app, free plan. Production app 2.6.0 is installed in Jira and Confluence on the demo site.
 - Full run on the empty production install (TD-23, operations example): Rovo suggestions, estimates, a test worth 14.1 points (matches a hand calculation), five Jira work items, a made-up "No" that moved 50% to 85% and changed the choice, and the assigned agent reporting it. Evidence: `docs/evidence/m13/`.
 - Account ids are no longer stored. Unreadable text on busy buttons is fixed.
 - Sharing with anyone is on. The link was opened and shows the install page; nobody has installed through it yet. It is in `submission/installation-guide.md`. Privacy and support pages are live.
@@ -123,4 +123,4 @@ See `docs/BONUS_PRIZE_EVIDENCE.md`. Marketplace needs its own approval.
 
 ## Milestone 15 - submission package: DRAFTED
 
-`submission/` is written and the code is public at https://github.com/Kartavya1905/aixlab. The silent video is in `submission/video/`. Missing: voice-over, YouTube upload and the Devpost entry, all by the owner.
+Final audit: `docs/FINAL_CODEGEIST_READINESS_AUDIT.md`. `submission/` is written and the code is public at https://github.com/Kartavya1905/aixlab. The silent video is in `submission/video/`. Missing: voice-over, YouTube upload and the Devpost entry, all by the owner.

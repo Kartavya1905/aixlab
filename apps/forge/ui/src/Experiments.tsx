@@ -10,9 +10,9 @@ import { useSave } from './useSave';
 const KIND_LABELS: Record<ExperimentDesign['kind'], string> = {
   controlled: 'Controlled test', interview: 'Interviews', messaging: 'Messaging test', operational: 'Change how we work', observational: 'Study existing data',
 };
-interface Common { decision: Decision; refresh: () => Promise<void> }
+interface Common { decision: Decision; refresh: () => Promise<void>; onConflict: (message: string) => Promise<void> }
 
-function EstimateTest({ decision, experiment, refresh, onDone }: Common & { experiment: Experiment; onDone: () => void }) {
+function EstimateTest({ decision, experiment, refresh, onConflict, onDone }: Common & { experiment: Experiment; onDone: () => void }) {
   const known = experiment.estimate?.basis === basisOf(decision) ? experiment.estimate : null;
   const start = (n: number | undefined) => (n === undefined ? '' : String(Number(n.toFixed(1))));
   const [chance, setChance] = useState<Record<string, string>>(() => Object.fromEntries(decision.hypotheses.map((h) => {
@@ -20,7 +20,7 @@ function EstimateTest({ decision, experiment, refresh, onDone }: Common & { expe
     return [h.id, start(p === undefined ? undefined : p * 100)];
   })));
   const [costs, setCosts] = useState({ cost: start(known?.cost), delayCost: start(known?.delayCost), downside: start(known?.downside) });
-  const { save, busy, error } = useSave('estimateExperiment', async () => { await refresh(); onDone(); }, refresh);
+  const { save, busy, error } = useSave('estimateExperiment', async () => { await refresh(); onDone(); }, onConflict);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void save({
@@ -93,10 +93,10 @@ function AddTest({ refresh, onDone }: { refresh: () => Promise<void>; onDone: ()
   );
 }
 
-function TestRow({ decision, experiment, value, best, refresh }: Common & { experiment: Experiment; value: Advice['ranked'][number] | undefined; best: boolean }) {
+function TestRow({ decision, experiment, value, best, refresh, onConflict }: Common & { experiment: Experiment; value: Advice['ranked'][number] | undefined; best: boolean }) {
   const [open, setOpen] = useState(false);
   const remove = useSave('removeExperiment', refresh, refresh);
-  const approve = useSave('approveExperiment', refresh, refresh);
+  const approve = useSave('approveExperiment', refresh, refresh, refresh); // part of the Jira work may exist even after a failure
   const target = { experimentId: experiment.id, version: experiment.version };
   const d = experiment.design;
   return (
@@ -120,7 +120,7 @@ function TestRow({ decision, experiment, value, best, refresh }: Common & { expe
       {(remove.error ?? approve.error) && <p className="error" role="alert">{remove.error ?? approve.error}</p>}
       {best && !open && <p className="muted">Approving creates one Jira work item for the test and one for each step.</p>}
       {open
-        ? <EstimateTest key={experiment.version} decision={decision} experiment={experiment} refresh={refresh} onDone={() => setOpen(false)} />
+        ? <EstimateTest key={experiment.version} decision={decision} experiment={experiment} refresh={refresh} onConflict={onConflict} onDone={() => setOpen(false)} />
         : (
           <div className="actions">
             {best && <button type="button" className="primary" disabled={approve.busy} onClick={() => void approve.save(target)}>{approve.busy ? 'Creating Jira work…' : 'Approve this test'}</button>}
@@ -132,7 +132,7 @@ function TestRow({ decision, experiment, value, best, refresh }: Common & { expe
   );
 }
 
-export function Experiments({ decision, analysis, experiments, advice, refresh, waiting, askRovo, onLearned, earlier }: Common & {
+export function Experiments({ decision, analysis, experiments, advice, refresh, onConflict, waiting, askRovo, onLearned, earlier }: Common & {
   analysis: Analysis; experiments: Experiment[]; advice: Advice | null; waiting: boolean; askRovo: () => void; onLearned: () => void; earlier: number;
 }) {
   const [adding, setAdding] = useState(false);
@@ -149,7 +149,7 @@ export function Experiments({ decision, analysis, experiments, advice, refresh, 
       {earlier > 0 && <p>Something similar was tested before. <button type="button" className="link" onClick={onLearned}>See what was learned</button></p>}
       <p className="muted">{open.length === 0 ? 'No tests yet. Small, cheap ones are often enough.' : 'Add your estimates to see which test is worth running, or if none is.'}</p>
       <ul className="evidence">
-        {ordered.map((e) => <TestRow key={e.id} decision={decision} experiment={e} refresh={refresh} best={e.id === advice?.experimentId} value={advice?.ranked.find((r) => r.experimentId === e.id)} />)}
+        {ordered.map((e) => <TestRow key={e.id} decision={decision} experiment={e} refresh={refresh} onConflict={onConflict} best={e.id === advice?.experimentId} value={advice?.ranked.find((r) => r.experimentId === e.id)} />)}
       </ul>
       {adding ? <AddTest refresh={refresh} onDone={() => setAdding(false)} /> : (
         <div className="actions">

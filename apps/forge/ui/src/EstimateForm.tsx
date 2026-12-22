@@ -12,7 +12,7 @@ function startingPercents(d: Decision): Text {
 }
 
 export function EstimateForm({ decision, onSaved, onConflict, onEditOptions }: {
-  decision: Decision; onSaved: () => Promise<void>; onConflict: () => Promise<void>; onEditOptions: () => void;
+  decision: Decision; onSaved: () => Promise<void>; onConflict: (message: string) => Promise<void>; onEditOptions: () => void;
 }) {
   const [priors, setPriors] = useState<Text>(() => startingPercents(decision));
   const [scores, setScores] = useState<Record<string, Text>>(() => Object.fromEntries(decision.actions.map((a) =>
