@@ -1,7 +1,7 @@
 # Project state (updated 2026-12-22)
 
 - PROJECT_ROOT: `C:\Users\karta\Downloads\Claude Work\aixlab`
-- **Milestone 0: BLOCKED on Developer Space terms** (owner approval)
+- **Milestone 0: COMPLETE** (evidence: `docs/evidence/m0/`). Next: Milestone 1.
 - Deadline: Codegeist closes 2026-12-22 12:00 pm PT. Owner decision: ignore the time limit, do what is best for the project.
 
 ## Milestone 0
@@ -10,8 +10,13 @@
 - [x] Chrome: Devpost registered; Atlassian developer console signed in, no apps yet
 - [x] `forge login`; demo site https://one-atlas-h6f1t.atlassian.net (active, expires 2027-03-22)
 - [x] Jira and Confluence load with seeded data; Rovo button present (chat not exercised yet)
-- [ ] Developer Space created and terms accepted (owner approval)
-- [ ] Register, tunnel, deploy, install the reference; run it from a Jira issue (assignment, FIT, input-required, streaming, cancel, complete)
+- [x] Developer Space AIxLab (`cf78aec4-050d-4176-a885-a4efd526bcba`); owner approved the terms 2026-12-22
+- [x] Reference registered, deployed, installed; unsigned request refused (401), Jira's signed requests accepted
+- [x] Live in Jira: assignment, streaming, input-required and replies, completion, cancellation. App uninstalled afterwards.
+
+## Finding that shapes Milestone 8
+On a reply to a paused task Jira calls GetTask, then SendStreamingMessage, and shows the **GetTask (old) state**. The resumed stream's result and the "Finished" badge appear only on the next message (seen on TD-1 and TD-2). An uninterrupted run updates correctly (TD-3).
+Consequence: approvals must also work in AIxLab's own Jira panel, and the durable state there is the source of truth. Test polling mode (`streaming: false`) in Milestone 8.
 
 ## Verified facts
 - Demo site: free, 90 days, one active per account; install with `forge install --demo-site`.
