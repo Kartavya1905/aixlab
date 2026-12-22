@@ -2,6 +2,20 @@
 
 **Written:** 22 December 2026, 5:32 am EST (2:32 am PST, 10:32 UTC). **Production app:** 2.6.0. **Ready to submit now: NO.** The product is ready; the YouTube video and the Devpost form are missing.
 
+## Update, 22 December 2026, 6:00 am EST
+This replaces older statements below where they differ.
+
+| Item | Now | Evidence |
+|---|---|---|
+| Project start date | 30 November 2026, stated by the owner | Owner; 22 December is only the first Git commit |
+| Judge installation | VERIFIED on a second site, Jira only | Installed from the judge link; AIT-1 ran from decision to changed decision; AIT-2 to AIT-6 created |
+| Not tested on the second site | Rovo suggestions, the agent, MCP, Confluence | - |
+| Dark theme inside Jira | Readable in the full loop | Same run |
+| Bug fixes | 4 of 7 confirmed in production, 3 only locally or by automated test | FINAL_BUG_FIX_REPORT.md |
+| Silent video | Checked in full at one frame every 3 seconds; matches 2.6.0 except a newer "Discard suggestion" button | build/watch-final |
+| Bonus prize | The form takes one choice only | Single-choice list |
+| Devpost draft | Technical fields filled, not submitted | Reloaded after saving |
+
 ## 1. Deadline and rules (read on the official site today)
 | Item | Official answer |
 |---|---|
@@ -11,6 +25,7 @@
 | Video | Under 5 minutes, public on YouTube, shows the app working, no third-party trademarks or music without permission. Narration is not required |
 | Installation | A link that works in a judge's own site, with full set-up instructions |
 | Also required | Text description, how it uses Forge, one category, App ID, start date, new or existing, country, three eligibility confirmations |
+| Project start date | 30 November 2026, confirmed by the owner. 22 December 2026 is only the first Git commit |
 | Bonus prizes | The form lets you choose **only one** |
 
 | Bonus prize | Eligible if |

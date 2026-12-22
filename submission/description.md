@@ -20,4 +20,4 @@ Northstar's purchase approvals take nine days. A mandatory checklist looks sligh
 Forge (Custom UI, Custom Entity Store), Rovo agent and actions, an assignable agent over A2A, Teamwork Graph, Jira and Confluence APIs, and `rovo:mcp`. TypeScript, React and Zod.
 
 ## Tested
-91 automated tests, full runs in the live production app, and a benchmark of 6,000 synthetic runs. With moderately wrong estimates, AIxLab lost about half as many points as always acting now when tests were cheap, and about a quarter fewer when tests were expensive. [Results and limits](../docs/TEST_RESULTS.md).
+96 automated tests, full runs in the live production app, and a benchmark of 6,000 synthetic runs. With moderately wrong estimates, AIxLab lost about half as many points as always acting now when tests were cheap, and about a quarter fewer when tests were expensive. [Results and limits](../docs/TEST_RESULTS.md).

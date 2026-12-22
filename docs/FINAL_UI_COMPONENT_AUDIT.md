@@ -95,3 +95,6 @@
 | Screen reader | - | NOT TESTED | Labels and roles read in code only |
 | Production log, last 24 h | 1 warning: brief Teamwork Graph outage at Atlassian, 09:05 UTC, handled | PASS | Forge logs |
 | Settings, search, filters, pagination, uploads, charts | AIxLab has none | NOT APPLICABLE | - |
+
+## Update, 22 December 2026
+Dark theme inside Jira and a fresh installation on a second site were checked after this table was written. BUG-3 and BUG-5 (options) were also confirmed in production. See FINAL_BUG_FIX_REPORT.md for where each fix was tested.

@@ -15,3 +15,16 @@
 Earlier the same day: two percentages could show as 48% and 53%. Fixed in 2.4.0, with a test.
 
 Known and left open (P3): on Experiment, "Add your estimates to see which test is worth running" stays visible after every test has estimates.
+
+## Where each fix was tested (updated 22 December 2026, 6:00 am EST)
+| Bug | Severity | In production, in Jira | Local browser | Automated test |
+|---|---|---|---|---|
+| BUG-1 | P0 | No | Yes | Yes |
+| BUG-2 | P1 | Yes (TD-4) | Yes | Yes |
+| BUG-3 | P1 | Yes (AIT-1, two tabs, same person) | - | Yes |
+| BUG-4 | P1 | No: needs Jira to fail halfway | No | Yes |
+| BUG-5 | P2 | Yes for options (AIT-1) | Yes | Yes |
+| BUG-6 | P2 | Yes (TD-4) | - | No |
+| BUG-7 | P2 | No | Yes | No |
+
+All seven fixes are deployed. No open P0 or P1 defects are known.

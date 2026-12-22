@@ -1,6 +1,6 @@
 # Devpost submission
 
-Written to match the real form, read on 22 December 2026. The draft entry already exists under "My projects" (untitled, 1 of 5 steps done).
+Written to match the real form, read on 22 December 2026. **The draft was filled in on 22 December 2026, 6:00 am EST, and not submitted.** Still empty: video link, submitter type, country, province, organization, bonus prize, Forge experience, two opinion questions, three eligibility boxes.
 Deadline: **22 December 2026, 12:00 pm Pacific (3:00 pm Eastern)**.
 
 **The form accepts only one bonus prize.** Suggested: Best Agents. It is our deepest integration, and it was run live in production.
@@ -10,7 +10,7 @@ Deadline: **22 December 2026, 12:00 pm Pacific (3:00 pm Eastern)**.
 
 **Elevator pitch:** AIxLab finds the one unanswered question that could change your team's decision, and tells you whether it is worth testing before you act.
 
-**Thumbnail:** `demo-assets/thumbnail.png`
+**Thumbnail:** `demo-assets/thumbnail-devpost-3x2.png` (3:2; use `thumbnail.png` for YouTube)
 
 # Step 3: Project details
 **Built with:** atlassian-forge, jira, confluence, rovo, teamwork-graph, mcp, a2a, typescript, react, zod, vercel
@@ -46,7 +46,7 @@ Rovo provides words, people provide numbers, and ordinary code does the arithmet
 
 ## Accomplishments
 - "Act now" is a real answer. In our benchmark, removing it cost AIxLab 4.05 points when tests were expensive.
-- 91 automated tests, and a benchmark of 6,000 synthetic runs. With moderately wrong estimates, AIxLab lost about half as many points as always acting now when tests were cheap, and about a quarter fewer when they were expensive.
+- 96 automated tests, and a benchmark of 6,000 synthetic runs. With moderately wrong estimates, AIxLab lost about half as many points as always acting now when tests were cheap, and about a quarter fewer when they were expensive.
 - The agent, the MCP tools and Teamwork Graph were all used live in production.
 
 ## What we learned
@@ -56,7 +56,7 @@ The useful question is not "what can we test?" but "what would change our mind?"
 Trying it with real teams, more than one test ahead, and matching findings that use different words.
 
 ## Honest limits
-Results depend on the team's estimates. The app has been tried on one site, by one person. All example data is made up.
+Results depend on the team's estimates. The app has been tried by one person so far. All example data is made up.
 
 # Step 4: Additional info
 | Field | Answer |
@@ -65,7 +65,7 @@ Results depend on the team's estimates. The app has been tried on one site, by o
 | Country of residence | YOU |
 | Canadian province, or N/A | YOU |
 | Organization name | N/A, unless you represent one |
-| Start date | December 22, 2026 (first commit). Change it if you began planning earlier |
+| Start date | November 30, 2026 (confirmed by the owner) |
 | New or existing | New |
 | Installation link | See below |
 | App ID | ed88260e-efd1-49be-9c8c-72747f74b035 |
@@ -80,12 +80,13 @@ Results depend on the team's estimates. The app has been tried on one site, by o
 
 **Testing instructions:**
 You need a Jira Cloud site where you are an administrator. Rovo is optional: every suggestion can also be typed in.
-1. Open the installation link and install for Jira. Repeat for Confluence if you want pages as evidence.
-2. Open any work item. Select the apps button beside the title, then AIxLab.
+1. Open the installation link and select Get app. Choose your site, tick Confluence if you want pages as evidence, and select Install.
+2. Open any work item. Under the title, select the "View app actions" button, then AIxLab.
 3. Select "Help us decide what to do next", then "Suggest these with Rovo" or "Fill it in ourselves". Confirm, then add your estimates.
 4. On Experiment, add a test and its estimates. AIxLab recommends it, or says to act now.
-5. To use the agent: Agents button on the work item, Browse agents, All agents, AIxLab Coordinator, Enable. Then assign the work item to it and reply "approve".
-6. For MCP: Atlassian Administration, Connected apps, AIxLab, Enable tools. Connect a client to https://mcp.atlassian.com/forge/ed88260e-efd1-49be-9c8c-72747f74b035
+5. Select "Approve this test" to create the Jira work, then record a result and see what changed under Learning.
+6. To use the agent: Agents button on the work item, Browse agents, All agents, AIxLab Coordinator, Enable. Then assign the work item to it and reply "approve".
+7. For MCP: Atlassian Administration, Connected apps, AIxLab, Enable tools. Connect a client to https://mcp.atlassian.com/forge/ed88260e-efd1-49be-9c8c-72747f74b035
 No login is needed from us. Example numbers to enter: https://github.com/Kartavya1905/aixlab/blob/main/submission/judging-checklist.md
 
 **How it meets the main technology requirement:**
