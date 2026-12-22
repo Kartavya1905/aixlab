@@ -10,7 +10,7 @@ Open the installation link, choose your site, review the permissions and confirm
 ## 2. Try the panel (about 3 minutes)
 1. Create a Jira work item, for example "Improve onboarding activation before launch".
 2. Select the **apps button** beside the title, then **AIxLab**. The panel stays on this work item from now on.
-3. Select **Start**, then **Suggest these with Rovo**, or **Fill it in ourselves** to work without Rovo.
+3. Select **Help us decide what to do next**, then **Suggest these with Rovo**, or **Fill it in ourselves** to work without Rovo.
 4. Check the options and explanations, and select **Confirm these**.
 5. Enter how likely each explanation is, and how well each option would work. AIxLab shows the best choice today and the one question that could change it.
 6. On **Experiment**, add a test and its estimates. AIxLab recommends the test, or tells you to act now.
