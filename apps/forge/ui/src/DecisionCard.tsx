@@ -41,8 +41,8 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
           <>
             <p className="label">The question that could change your decision</p>
             {pair ? (
-              <p>Which is the real cause?<br />“{decision.hypotheses[0]!.statement}” or<br />“{decision.hypotheses[1]!.statement}”</p>
-            ) : <p>Is this the real cause?<br />“{explanation(top.hypothesisId)}”</p>}
+              <p>Which is the real cause?<br />“{plain(decision.hypotheses[0]!.statement)}” or<br />“{plain(decision.hypotheses[1]!.statement)}”</p>
+            ) : <p>Is this the real cause?<br />“{plain(explanation(top.hypothesisId))}”</p>}
             {!chosen && <p>There is a {percent(top.changeProbability)} chance the answer makes another option better.</p>}
             <button type="button" className="primary" onClick={onExperiments}>{chosen ? 'See this test' : 'Find a small test'}</button>
           </>
@@ -58,7 +58,7 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
         <p className="muted">Every number comes from your team's estimates, not from AI and not from measurements.</p>
         <div className="table">
           <table>
-            <thead><tr><th scope="col">Option</th>{decision.hypotheses.map((h) => <th scope="col" key={h.id}>If true: {h.statement} ({percent(h.prior)} likely)</th>)}<th scope="col">Average</th></tr></thead>
+            <thead><tr><th scope="col">Option</th>{decision.hypotheses.map((h) => <th scope="col" key={h.id}>If true: {plain(h.statement)} ({percent(h.prior)} likely)</th>)}<th scope="col">Average</th></tr></thead>
             <tbody>
               {analysis.ranking.map(({ actionId, utility }) => (
                 <tr key={actionId}>
@@ -79,7 +79,7 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
           {analysis.fragile.length === 0
             ? <li>No single score being wrong by 10 points would change the choice.</li>
             : analysis.fragile.map((f) => (
-              <li key={`${f.actionId}-${f.hypothesisId}`}>The choice changes to “{plain(action(f.toActionId))}” if “{plain(action(f.actionId))}” scored 10 points {f.change < 0 ? 'less' : 'more'} when this is true: “{explanation(f.hypothesisId)}”</li>
+              <li key={`${f.actionId}-${f.hypothesisId}`}>The choice changes to “{plain(action(f.toActionId))}” if “{plain(action(f.actionId))}” scored 10 points {f.change < 0 ? 'less' : 'more'} when this is true: “{plain(explanation(f.hypothesisId))}”</li>
             ))}
         </ul>
       </details>

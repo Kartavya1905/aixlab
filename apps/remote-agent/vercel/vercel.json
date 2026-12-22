@@ -4,6 +4,7 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": "public",
+  "cleanUrls": true,
   "rewrites": [
     { "source": "/a2a", "destination": "/api/index" },
     { "source": "/healthz", "destination": "/api/index" }

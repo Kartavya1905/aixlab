@@ -100,16 +100,27 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - AIxLab's own test work items no longer appear as connected work.
 - Evidence: `docs/evidence/m10/`.
 
-## Milestone 11 - MCP: BUILT AND DEPLOYED, LIVE CLIENT CALL PENDING
+## Milestone 11 - MCP: COMPLETE
 
-- Four read-only tools are in version 4.5.0. The MCP address answers and refuses callers who are not signed in (401).
-- Waiting for the owner's approval to switch on "Expose tools to MCP-compatible apps" for the demo site and to approve the client's sign-in. Then run `node scripts/mcp-check.mjs TD-4`.
+- A real MCP client signed in as the owner, with read-only permission, and called all four tools on the demo site. The 63.2% it returned matches a hand calculation. Evidence: `docs/evidence/m11/live-client-calls.txt`.
+- Tools warn when an answer rests on made-up results.
 
 ## Milestone 12 - evaluation: COMPLETE
 
 - Benchmark of 6,000 synthetic runs plus 80 real answers from a free local language model, with ablations and 95% ranges. Results and their limits: `docs/TEST_RESULTS.md`.
 
-## Milestone 13 - deployment: WAITING FOR OWNER APPROVAL
+## Milestone 13 - deployment: INSTALLATION LINK WAITING FOR OWNER
 
-- Ready: Vercel bundle for the agent service (`apps/remote-agent/vercel/`), judge guide (`submission/installation-guide.md`).
-- Needs approval: Vercel deployment, Forge production version, installation link.
+- Agent service: https://aixlab-agent.vercel.app, free plan. Production app 2.3.0 is installed in Jira and Confluence on the demo site.
+- Full run on the empty production install (TD-23, operations example): Rovo suggestions, estimates, a test worth 14.1 points (matches a hand calculation), five Jira work items, a made-up "No" that moved 50% to 85% and changed the choice, and the assigned agent reporting it. Evidence: `docs/evidence/m13/`.
+- Account ids are no longer stored. Unreadable text on busy buttons is fixed.
+- Waiting: company name, support contact and privacy page for the sharing form. Drafts are in `apps/remote-agent/vercel/public/`, not published.
+- Not checked in production: agent approval of a new test, and MCP tools (each installation has its own switch). Both work in development.
+
+## Milestone 14 - bonus evidence: COMPLETE
+
+See `docs/BONUS_PRIZE_EVIDENCE.md`. Marketplace needs its own approval.
+
+## Milestone 15 - submission package: DRAFTED
+
+`submission/` is written. Missing: the installation link, the video, a public repository and the Devpost entry. Each needs the owner's approval.

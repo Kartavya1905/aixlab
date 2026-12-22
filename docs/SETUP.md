@@ -39,10 +39,15 @@ All commands run in Git Bash after `source scripts/env.sh` from the project root
 | Benchmark | `apps/forge` | `npm run evaluate` |
 | Call the MCP tools | root | `node scripts/mcp-check.mjs TD-4` |
 
-## Deploy to the development site
+## Deploy
 
-1. The agent service needs a public https address. For testing, a temporary one: `.tools/node_modules/cloudflared/bin/cloudflared.exe tunnel --url http://127.0.0.1:5191`.
-2. In `apps/forge`: `export REMOTE_BASE_URL=<that address>`, then `forge deploy -e development --non-interactive`.
-3. After a change to permissions or the address: `forge install -e development --upgrade`.
+`scripts/env.sh` points the app at the permanent agent address, https://aixlab-agent.vercel.app.
 
-For a permanent address, `npm run build:vercel` in `apps/remote-agent` fills the `vercel/` folder, which is ready to deploy.
+| Part | Where | Command |
+|---|---|---|
+| Agent service | `apps/remote-agent` | `npm run build:vercel`, then `vercel deploy --cwd vercel --prod` |
+| App, development | `apps/forge` | `npm run build && forge deploy -e development` |
+| App, production | `apps/forge` | `npm run build && forge deploy -e production` |
+| After a change to permissions | `apps/forge` | `forge install -e <environment> --upgrade` |
+
+To test a local agent service, expose port 5191 with cloudflared and set `REMOTE_BASE_URL` to that address before deploying to development. Development and production keep separate data.

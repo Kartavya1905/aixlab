@@ -14,4 +14,5 @@
 - MCP tools are off until a site administrator turns them on.
 - The assignable agent needs a host outside Forge. Without it, the Jira panel and the Rovo suggestions still work.
 - Only tried on one Jira site, with one person. Permission differences between people are covered by automated tests, not live.
+- The agent runs on a free Vercel plan, with no uptime guarantee.
 - Findings are read from the 100 most recent results on a site.

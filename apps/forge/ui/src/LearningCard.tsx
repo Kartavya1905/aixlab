@@ -21,7 +21,7 @@ export function LearningCard({ experiments }: { experiments: Experiment[] }) {
         {r.outcomeId !== null && (
           <details>
             <summary>What you believe now</summary>
-            <ul>{r.beliefs.map((b) => <li key={b.statement}>{b.statement}: {percent(b.before)} → {percent(b.after)} likely</li>)}</ul>
+            <ul>{r.beliefs.map((b) => <li key={b.statement}>{plain(b.statement)}: {percent(b.before)} → {percent(b.after)} likely</li>)}</ul>
             <p className="muted">Worked out from this result and your team's own estimates.</p>
           </details>
         )}

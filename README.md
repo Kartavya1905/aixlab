@@ -2,5 +2,10 @@
 
 AIxLab turns organizational knowledge into the next most valuable question to answer, coordinates the smallest worthwhile experiment, and helps teams reuse what they learn.
 
-Status: Milestones 0 to 7 complete.
-See [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) and [docs/SETUP.md](docs/SETUP.md).
+It is an Atlassian Forge app for Jira, with a Rovo agent, an assignable agent and read-only MCP tools.
+
+- Try it: [submission/installation-guide.md](submission/installation-guide.md)
+- How it works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Benchmark and tests: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md)
+- What it cannot do: [docs/LIMITATIONS.md](docs/LIMITATIONS.md)
+- Run or change it: [docs/SETUP.md](docs/SETUP.md)
