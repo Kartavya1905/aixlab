@@ -132,8 +132,8 @@ function TestRow({ decision, experiment, value, best, refresh }: Common & { expe
   );
 }
 
-export function Experiments({ decision, analysis, experiments, advice, refresh, waiting, askRovo, onLearned }: Common & {
-  analysis: Analysis; experiments: Experiment[]; advice: Advice | null; waiting: boolean; askRovo: () => void; onLearned: () => void;
+export function Experiments({ decision, analysis, experiments, advice, refresh, waiting, askRovo, onLearned, earlier }: Common & {
+  analysis: Analysis; experiments: Experiment[]; advice: Advice | null; waiting: boolean; askRovo: () => void; onLearned: () => void; earlier: number;
 }) {
   const [adding, setAdding] = useState(false);
   const active = experiments.find((e) => e.status === 'approved' || e.status === 'running');
@@ -146,6 +146,7 @@ export function Experiments({ decision, analysis, experiments, advice, refresh, 
   return (
     <section>
       <h3>Ways to find out</h3>
+      {earlier > 0 && <p>Something similar was tested before. <button type="button" className="link" onClick={onLearned}>See what was learned</button></p>}
       <p className="muted">{open.length === 0 ? 'No tests yet. Small, cheap ones are often enough.' : 'Add your estimates to see which test is worth running, or if none is.'}</p>
       <ul className="evidence">
         {ordered.map((e) => <TestRow key={e.id} decision={decision} experiment={e} refresh={refresh} best={e.id === advice?.experimentId} value={advice?.ranked.find((r) => r.experimentId === e.id)} />)}

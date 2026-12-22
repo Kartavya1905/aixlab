@@ -1,6 +1,9 @@
 // Creates the Jira work items for an approved test, as the current user.
 import { path, post, type JiraFetch } from './http';
 
+/** Marks every item created for a test. */
+export const WORK_LABEL = 'aixlab-';
+
 export interface NewWork { project: string; parent: string | null; summary: string; description: string[]; label: string }
 export interface WorkPort {
   /** Items already created under this label. Lets a retry continue instead of creating duplicates. */

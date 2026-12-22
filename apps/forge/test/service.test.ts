@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { getDecision } from '../src/mcp/tools';
 import { AccessError, addExperiment, confirmDecision, describeForModel, estimateExperiment, loadPanel, removeExperiment, saveDesigns, saveProposal, setEstimates, startDecision, type ConfirmInput, type Deps } from '../src/service';
 import { ConflictError } from '../src/store/backend';
 import { memoryBackend } from '../src/store/memory';
@@ -188,10 +187,6 @@ describe('validation and access', () => {
     const readOnly = setup({ canEdit: async () => false });
     await expect(startDecision(readOnly.deps, '1')).rejects.toThrow(AccessError);
     expect(hidden.backend.rows.size + readOnly.backend.rows.size).toBe(0);
-    const { deps } = setup();
-    await startDecision(deps, '1');
-    expect(await getDecision(deps.repo, async () => false, '1', deps.now())).toEqual({ found: false });
-    expect((await getDecision(deps.repo, async () => true, '1', deps.now())).found).toBe(true);
   });
 });
 

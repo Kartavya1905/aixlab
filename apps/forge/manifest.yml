@@ -3,6 +3,10 @@ app:
   compatibility:
     jira: { required: true }
     confluence: { required: false } # without it, AIxLab still works from Jira
+  rovo:
+    tag: aixlab
+    description: Find which question is worth answering before a team decision, and reuse earlier results
+    keywords: [decisions, experiments, findings]
   runtime:
     name: nodejs24.x
     memoryMB: 256
@@ -117,6 +121,68 @@ modules:
           description: >-
             A JSON array of 1 to 4 objects, each with exactly these string fields: kind (one of controlled, interview,
             messaging, operational, observational), name, method, audience, measure, yesResult.
+    - key: aixlab_get_decision
+      name: Get decision
+      function: mcpDecision
+      actionVerb: GET
+      description: Read a team decision held in AIxLab for a Jira work item. Returns the options, competing explanations, the best option today, and tests with their results.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example ABC-12
+    - key: aixlab_find_consequential_unknown
+      name: Find the question that matters
+      function: mcpUnknown
+      actionVerb: GET
+      description: Find the one unanswered question most likely to change a team's decision, and how much knowing the answer is worth. Says to act now when no answer would change the choice.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example ABC-12
+    - key: aixlab_compare_experiments
+      name: Compare tests
+      function: mcpExperiments
+      actionVerb: GET
+      description: Compare the tests listed for a decision by what they would teach minus what they cost. Recommends one, or acting now when none is worth its cost.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example ABC-12
+    - key: aixlab_get_reusable_finding
+      name: Find earlier results
+      function: mcpFinding
+      actionVerb: GET
+      description: Find results of earlier team tests about a similar explanation, labelled by how safely they can be reused. Only returns results from work items the user can open.
+      inputs:
+        explanation:
+          title: Explanation
+          type: string
+          required: true
+          description: The explanation you want evidence about, for example "Onboarding has too many steps"
+        population:
+          title: Who it concerns
+          type: string
+          required: false
+          description: The group of people it concerns, for example "New users"
+        measure:
+          title: What would be measured
+          type: string
+          required: false
+          description: What would be measured, for example "Share who finish setup"
+  rovo:mcp:
+    - key: aixlab-mcp
+      name: AIxLab decisions
+      tools:
+        - aixlab_get_decision
+        - aixlab_find_consequential_unknown
+        - aixlab_compare_experiments
+        - aixlab_get_reusable_finding
   function:
     - key: resolver
       handler: index.handler
@@ -126,6 +192,14 @@ modules:
       handler: index.suggestDecision
     - key: suggestTests
       handler: index.suggestTests
+    - key: mcpDecision
+      handler: index.mcpDecision
+    - key: mcpUnknown
+      handler: index.mcpUnknown
+    - key: mcpExperiments
+      handler: index.mcpExperiments
+    - key: mcpFinding
+      handler: index.mcpFinding
 remotes:
   - key: aixlab-remote
     baseUrl: ${REMOTE_BASE_URL} # apps/remote-agent, which stores nothing

@@ -1,8 +1,9 @@
 // Running a test: approval creates real Jira work, and the result updates what the team believes.
 import { bestAction, priorBeliefs, update } from './engine/decision';
 import { CAUSAL_LIMITS, compare, toCandidate } from './engine/experiment';
+import { WORK_LABEL } from './context/jira-work';
 import { plain } from './domain/text';
-import type { Decision, Experiment } from './domain/types';
+import { SCHEMA, type Decision, type Experiment } from './domain/types';
 import { confirmedDecision, requireEdit, UserError, type Deps } from './service';
 
 interface Target { requestId: string; experimentId: string; version: number }
@@ -32,7 +33,7 @@ export function workPlan(decision: Decision, experiment: Experiment): Step[] {
   ];
 }
 
-const labelFor = (e: Experiment) => `aixlab-${e.id.replace(/[^A-Za-z0-9]+/g, '-')}`;
+const labelFor = (e: Experiment) => `${WORK_LABEL}${e.id.replace(/[^A-Za-z0-9]+/g, '-')}`;
 
 async function load(deps: Deps, issueId: string, target: Target) {
   await deps.readIssue(issueId);
@@ -91,6 +92,9 @@ export async function submitResult(deps: Deps, issueId: string, input: ResultInp
     if (probability <= 0) throw new UserError('Your estimates said this result could not happen. Record it as inconclusive, then correct the estimates.');
     after = posterior;
   }
+  // The explanation a "yes" speaks for: the one under which "yes" was judged most likely.
+  const yes = candidate.outcomes.find((o) => o.id === 'yes')!.likelihood;
+  const tested = decision.hypotheses.reduce((a, b) => (yes[b.id]! > yes[a.id]! ? b : a));
   const at = deps.now().toISOString();
   const updated: Decision = {
     ...decision, updatedAt: at,
@@ -109,6 +113,14 @@ export async function submitResult(deps: Deps, issueId: string, input: ResultInp
           outcomeId: input.outcome === 'inconclusive' ? null : input.outcome, synthetic: input.synthetic, note: input.note.trim(), recordedAt: at,
           beliefs: decision.hypotheses.map((h) => ({ statement: h.statement, before: before[h.id]!, after: after[h.id]! })), choiceBefore, choiceAfter,
         },
+      },
+    },
+    {
+      entity: 'finding',
+      record: {
+        schema: SCHEMA, id: `finding-${experiment.id}`, version: 0, decisionId: decision.id, issueId: decision.issueId, issueKey: decision.issueKey,
+        testName: experiment.design.name, kind: experiment.design.kind, outcome: input.outcome === 'inconclusive' ? 'inconclusive' : input.outcome === 'yes' ? 'supported' : 'contradicted',
+        context: { population: experiment.design.audience, mechanism: tested.statement, metric: experiment.design.measure }, observedAt: at, synthetic: input.synthetic,
       },
     },
   ]);

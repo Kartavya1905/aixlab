@@ -1,6 +1,8 @@
 // The assigned agent's conversations. A task stores only what cannot be worked out: whose it is, and whether it ended.
 import { SCHEMA, type AgentTask } from '../domain/types';
 import { plain } from '../domain/text';
+import { describeFinding } from '../engine/finding';
+import { loadFindings } from '../learning';
 import { approveExperiment, submitResult } from '../run';
 import { AccessError, loadPanel, startDecision, UserError, type Deps } from '../service';
 import { ConflictError } from '../store/backend';
@@ -32,7 +34,10 @@ async function view(deps: Deps, task: AgentTask, note = ''): Promise<TaskView> {
     await save(deps, task, 'agent-finished-' + task.id, 'agent-finished', { final: step.text }).catch((e) => { if (!(e instanceof ConflictError)) throw e; });
     return { ...base, state: 'completed', text: note + step.text };
   }
-  return { ...base, state: 'input-required', text: `${note}${step.text}\n\nReply **stop** to end this session.` };
+  // Before the team spends anything on a test, mention the closest earlier result.
+  const [earlier] = step.stage === 'approve' || step.stage === 'find-test' ? await loadFindings(deps, task.issueId) : [];
+  const learned = earlier ? `\n\n**Learned elsewhere.** ${describeFinding(earlier)}` : '';
+  return { ...base, state: 'input-required', text: `${note}${step.text}${learned}\n\nReply **stop** to end this session.` };
 }
 
 export const getTask = async (deps: Deps, taskId: string) => view(deps, await open(deps, taskId));

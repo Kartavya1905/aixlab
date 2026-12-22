@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Decision, Experiment, Finding } from '../src/domain/types';
 import { bestAction, priorBeliefs, valueExperiment, type Candidate } from '../src/engine/decision';
 import { basisOf, CAUSAL_LIMITS, compare, recommend } from '../src/engine/experiment';
-import { assessReuse } from '../src/engine/finding';
+import { assessReuse, matchFindings } from '../src/engine/finding';
 import { nextStep, parseReply } from '../src/agent/coordinator';
 
 const claim = { statement: 's', prediction: 'p', observable: '', assumptions: [], supporting: [], conflicting: [] };
@@ -81,14 +81,32 @@ describe('comparing tests', () => {
 });
 
 describe('finding reuse', () => {
-  const context = { population: 'New users', mechanism: 'Onboarding complexity', metric: 'Activation' };
-  const finding: Finding = { schema: 5, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
+  const context = { population: 'New users', mechanism: 'Onboarding has too many steps', metric: 'Share who finish' };
+  const finding: Finding = { schema: 5, version: 1, synthetic: false, id: 'f', decisionId: 'other', issueId: '9', issueKey: 'X-9', testName: 'T', kind: 'controlled', outcome: 'supported', context, observedAt: '2026-11-01T00:00:00.000Z' };
   const now = new Date('2026-12-22');
-  it('labels by compatibility', () => {
-    expect(assessReuse(finding, context, now).label).toBe('Likely reusable');
-    expect(assessReuse(finding, { ...context, population: 'Enterprise' }, now).label).toBe('Needs lightweight validation');
-    expect(assessReuse(finding, { ...context, mechanism: 'Pricing' }, now).label).toBe('Insufficient evidence');
-    expect(assessReuse({ ...finding, outcome: 'inconclusive' }, context, now).label).toBe('Insufficient evidence');
+  const target = { mechanism: 'Onboarding has too many steps.', contexts: [{ population: 'new users', metric: 'share who finish' }] };
+  const label = (f: Partial<Finding>, t: Partial<typeof target> = {}) => assessReuse({ ...finding, ...f }, { ...target, ...t }, now).label;
+  it('is likely reusable only when everything lines up', () => {
+    expect(label({})).toBe('Likely reusable');
+    for (const [f, t] of [
+      [{}, { mechanism: 'Setup takes many onboarding steps' }],
+      [{ context: { ...context, population: 'Enterprise users' } }, {}],
+      [{ context: { ...context, metric: 'Clicks' } }, {}],
+      [{}, { contexts: [] }],
+      [{ kind: 'interview' as const }, {}],
+      [{ observedAt: '2025-01-01T00:00:00.000Z' }, {}],
+      [{ observedAt: 'unknown' }, {}],
+    ] as const) expect(label(f, t as Partial<typeof target>)).toBe('Needs lightweight validation');
+    expect(label({ outcome: 'inconclusive' })).toBe('Insufficient evidence');
+  });
+  it('says when another test found the opposite', () => {
+    const reuse = assessReuse(finding, target, now, [finding, { ...finding, id: 'g', outcome: 'contradicted' }]);
+    expect(reuse).toEqual({ label: 'Needs lightweight validation', reasons: ['Another test found the opposite'] });
+  });
+  it('matches on shared wording, never on the same decision or unrelated work', () => {
+    const now2 = { ...decision, hypotheses: [{ ...decision.hypotheses[0]!, statement: 'Onboarding has too many steps' }, decision.hypotheses[1]!] };
+    const found = matchFindings(now2, [], [finding, { ...finding, id: 'own', decisionId: 'd' }, { ...finding, id: 'far', context: { ...context, mechanism: 'Invoices arrive late' } }], now);
+    expect(found.map((m) => [m.finding.id, m.hypothesisId])).toEqual([['f', 'H1']]);
   });
 });
 

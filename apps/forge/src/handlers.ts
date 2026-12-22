@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { experimentDesign } from './domain/types';
 import { AccessError, addExperiment, confirmDecision, estimateExperiment, loadContext, loadPanel, removeExperiment, setEstimates, startDecision, UserError, type Deps } from './service';
+import { loadFindings } from './learning';
 import { approveExperiment, submitResult } from './run';
 import { ConflictError } from './store/backend';
 import { ValidationError } from './store/repository';
@@ -35,6 +36,7 @@ const target = { requestId: z.uuid(), experimentId: z.string().max(120), version
 export const handlers: Record<string, Handler> = {
   loadPanel: handle('loadPanel', z.unknown(), loadPanel),
   loadContext: handle('loadContext', z.unknown(), loadContext),
+  loadFindings: handle('loadFindings', z.unknown(), loadFindings),
   startDecision: handle('startDecision', z.unknown(), startDecision),
   confirmDecision: handle('confirmDecision', z.object({
     requestId: z.uuid(), version: z.number().int().min(1), objective: z.string(), actions: strings.min(2).max(5),

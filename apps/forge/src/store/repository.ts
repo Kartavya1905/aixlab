@@ -20,12 +20,11 @@ type Rec<E extends EntityName> = z.infer<Schemas[E]>;
 const index: { [E in EntityName]: (r: Rec<E>) => [group: string, sort: string] } = {
   decision: (r) => ['all', r.updatedAt],
   experiment: (r) => [r.decisionId, r.updatedAt],
-  finding: (r) => [groupKey(r.context.mechanism), r.observedAt],
+  finding: (r) => ['all', r.observedAt],
   'agent-task': (r) => [r.decisionId, r.updatedAt],
   audit: (r) => [r.decisionId, r.at],
   installation: (r) => ['all', r.createdAt],
 };
-export const groupKey = (value: string) => value.trim().toLowerCase();
 
 export interface Request { id: string; actor: string; action: string; at: string; decisionId: string }
 /** A change to one record. Its `version` must be the version that was read, or 0 for a new record. */

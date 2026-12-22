@@ -96,9 +96,11 @@ export const experiment = z.object({
 });
 
 /** Where a finding was observed; decides whether it may be reused elsewhere. */
-export const applicability = z.object({ population: text(200), mechanism: text(200), metric: text(200) });
+export const applicability = z.object({ population: text(300), mechanism: text(500), metric: text(300) });
 export const finding = z.object({
-  ...record, decisionId: id, claim: text(500), outcome: z.enum(['supported', 'contradicted', 'inconclusive']),
+  ...record, decisionId: id, issueId: id, issueKey: text(50), testName: text(200), kind: z.enum(EXPERIMENT_KINDS),
+  /** Whether the test gave evidence for or against the explanation in `context.mechanism`. */
+  outcome: z.enum(['supported', 'contradicted', 'inconclusive']),
   context: applicability, observedAt: timestamp, synthetic: z.boolean(),
 });
 
@@ -126,7 +128,6 @@ export type Objective = z.infer<typeof objective>;
 export type Decision = z.infer<typeof decision>;
 export type Experiment = z.infer<typeof experiment>;
 export type ExperimentDesign = z.infer<typeof experimentDesign>;
-export type Applicability = z.infer<typeof applicability>;
 export type Finding = z.infer<typeof finding>;
 export type AgentTask = z.infer<typeof agentTask>;
 export type Audit = z.infer<typeof audit>;

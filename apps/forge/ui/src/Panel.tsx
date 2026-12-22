@@ -7,6 +7,8 @@ import { DecisionEditor } from './DecisionEditor';
 import { Experiments } from './Experiments';
 import { EstimateForm } from './EstimateForm';
 import { ForkIllustration } from './Illustration';
+import type { Match } from '../../src/engine/finding';
+import { EarlierFindings } from './EarlierFindings';
 import { LearningCard } from './LearningCard';
 import { Tabs } from './Tabs';
 
@@ -62,6 +64,13 @@ export function Panel() {
     call<ContextData>('loadContext').then(setContext, (e: Error) => setContextError(e.message));
   }, []);
   useEffect(() => { if (started) loadContext(); }, [started, loadContext]);
+
+  // Earlier results are a bonus: if they cannot be read, the panel works without them.
+  const [matches, setMatches] = useState<Match[]>([]);
+  const forFindings = data?.decision?.confirmed ? `${data.decision.version}:${data.experiments.length}` : '';
+  useEffect(() => {
+    if (forFindings) call<Match[]>('loadFindings').then(setMatches, () => setMatches([]));
+  }, [forFindings]);
 
   // While Rovo works in its own chat, look for its suggestion so the person need not reload the page.
   const signature = data && fingerprint(data);
@@ -175,9 +184,9 @@ export function Panel() {
         {
           key: 'experiment', label: 'Experiment',
           content: <Experiments decision={decision} analysis={analysis} experiments={experiments} advice={advice} refresh={refresh}
-            waiting={waiting} askRovo={() => void askRovo('Suggest ways to find out which explanation is right')} onLearned={() => setView('learning')} />,
+            waiting={waiting} askRovo={() => void askRovo('Suggest ways to find out which explanation is right')} onLearned={() => setView('learning')} earlier={matches.length} />,
         },
-        { key: 'learning', label: 'Learning', content: <LearningCard experiments={experiments} /> },
+        { key: 'learning', label: 'Learning', content: <><LearningCard experiments={experiments} /><EarlierFindings matches={matches} /></> },
       ]} />
     </main>
   );

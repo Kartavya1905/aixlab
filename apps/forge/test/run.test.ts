@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cancelTask, getTask, receive, TaskNotFound } from '../src/agent/tasks';
 import type { NewWork } from '../src/context/jira-work';
+import { compareExperiments, findConsequentialUnknown, getDecision, getReusableFinding } from '../src/mcp/tools';
+import { loadFindings } from '../src/learning';
 import { approveExperiment, submitResult } from '../src/run';
 import { AccessError, addExperiment, confirmDecision, estimateExperiment, loadPanel, setEstimates, startDecision, type Deps } from '../src/service';
 import { memoryBackend } from '../src/store/memory';
@@ -26,17 +28,18 @@ function setup(over: Partial<Deps> = {}) {
   return { deps, items, comments, links, clock };
 }
 /** The worked example: 60/40 beliefs, a test with 80%/30% and total cost 7. */
-async function ready(over: Partial<Deps> = {}, cost = 5) {
+async function ready(over: Partial<Deps> = {}, cost = 5, first = 'Too long') {
   const made = setup(over);
   const { deps } = made;
   await startDecision(deps, '1');
-  await confirmDecision(deps, '1', { requestId: 'c', version: 1, objective: 'o', actions: ['Simplify', 'Rewrite'], hypotheses: [claim('Too long'), claim('Unclear')] });
+  await confirmDecision(deps, '1', { requestId: 'c', version: 1, objective: 'o', actions: ['Simplify', 'Rewrite'], hypotheses: [claim(first), claim('Unclear')] });
   await setEstimates(deps, '1', { requestId: 'e', version: 2, priors: { h1: 60, h2: 40 }, utilities: { a1: { h1: 100, h2: 20 }, a2: { h1: 30, h2: 90 } } });
   await addExperiment(deps, '1', { requestId: 'n', design });
   const experimentId = (await loadPanel(deps, '1')).experiments[0]!.id;
   await estimateExperiment(deps, '1', { requestId: 't', experimentId, version: 1, chanceOfYes: { h1: 80, h2: 30 }, cost, delayCost: 1, downside: 1 });
   return { ...made, experimentId };
 }
+const readyWith = (first: string) => ready({}, 5, first);
 const only = async (deps: Deps) => (await loadPanel(deps, '1')).experiments[0]!;
 
 describe('running a test', () => {
@@ -105,6 +108,65 @@ describe('running a test', () => {
     const { deps, experimentId } = await ready();
     await approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 });
     await expect(confirmDecision(deps, '1', { requestId: 'c2', version: 3, objective: 'o', actions: ['A', 'B'], hypotheses: [claim('x'), claim('y')] })).rejects.toThrow(/test is running/);
+  });
+});
+
+describe('learning across decisions', () => {
+  async function learned() {
+    const made = await ready();
+    const { deps, experimentId } = made;
+    await approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 });
+    await submitResult(deps, '1', { requestId: 'r', experimentId, version: 4, outcome: 'yes', note: '', synthetic: true });
+    await startDecision(deps, '2');
+    await confirmDecision(deps, '2', { requestId: 'c', version: 1, objective: 'o', actions: ['A', 'B'], hypotheses: [claim('Setup is too long for new people'), claim('Price')] });
+    return made;
+  }
+  const ready = () => readyWith('Setup is too long for new people');
+  it('a result is found from another work item, with where it came from', async () => {
+    const { deps } = await learned();
+    const found = await loadFindings(deps, '2');
+    expect(found).toMatchObject([{ hypothesisId: 'h1', reuse: { label: 'Needs lightweight validation' }, finding: { issueKey: 'X-1', testName: 'Shorter setup', outcome: 'supported', synthetic: true } }]);
+    expect(await loadFindings(deps, '1')).toEqual([]);
+  });
+  it('is labelled reusable once the new decision looks at the same people and measure', async () => {
+    const { deps } = await learned();
+    await addExperiment(deps, '2', { requestId: 'n2', design });
+    expect((await loadFindings(deps, '2'))[0]!.reuse.label).toBe('Likely reusable');
+  });
+  it('is hidden from people who cannot open the original work item', async () => {
+    const { deps } = await learned();
+    const stranger: Deps = { ...deps, readIssue: async (id) => { if (id === '1') throw new AccessError('no'); return deps.readIssue(id); } };
+    expect(await loadFindings(stranger, '2')).toEqual([]);
+  });
+});
+
+describe('MCP tools', () => {
+  const query = { explanation: 'Is the setup too long for people?', population: '', measure: '' };
+  it('answer with the same numbers as the panel', async () => {
+    const { deps } = await ready();
+    expect(await getDecision(deps, '1')).toMatchObject({ workItem: 'X-1', bestOptionToday: 'Simplify', options: [{ averageScore: 68 }, { averageScore: 54 }], tests: [{ name: 'Shorter setup', result: null }] });
+    expect(await findConsequentialUnknown(deps, '1')).toMatchObject({ ready: true, consequentialUnknown: { chanceTheAnswerChangesTheChoice: 0.4, pointsGainedByKnowing: 28 } });
+    expect(await compareExperiments(deps, '1')).toMatchObject({ advice: 'Run “Shorter setup” first.', ranked: [{ pointsGained: 11.2, cost: 7, netPoints: 4.2 }] });
+  });
+  it('say to act now when no test is worth its cost', async () => {
+    const { deps } = await ready({}, 30);
+    expect(await compareExperiments(deps, '1')).toMatchObject({ advice: 'Act now. Further experimentation is not worth the cost.' });
+  });
+  it('do not guess before the team has given estimates', async () => {
+    const { deps } = setup();
+    await expect(getDecision(deps, '1')).rejects.toThrow(/no AIxLab decision/);
+    await startDecision(deps, '1');
+    expect(await getDecision(deps, '1')).toMatchObject({ bestOptionToday: null, confirmedByTeam: false });
+    expect(await compareExperiments(deps, '1')).toMatchObject({ ready: false });
+  });
+  it('find earlier results, and hide work items the person cannot open', async () => {
+    const { deps, experimentId } = await readyWith('Setup is too long for new people');
+    await approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 });
+    await submitResult(deps, '1', { requestId: 'r', experimentId, version: 4, outcome: 'no', note: '', synthetic: true });
+    expect((await getReusableFinding(deps, query)).findings).toMatchObject([{ workItem: 'X-1', evidence: 'contradicted', madeUpData: true, label: 'Needs lightweight validation' }]);
+    const stranger: Deps = { ...deps, readIssue: async () => { throw new AccessError('no'); } };
+    expect((await getReusableFinding(stranger, query)).findings).toEqual([]);
+    for (const tool of [getDecision, findConsequentialUnknown, compareExperiments]) await expect(tool(stranger, '1')).rejects.toThrow(AccessError);
   });
 });
 
