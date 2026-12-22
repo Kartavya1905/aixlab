@@ -101,8 +101,8 @@ Best for recording: **Purchase Approvals**. It is already filmed on TD-30, a fre
 | Timecoded voice-over script | Prepared | AIxLab_Final_Voiceover_Script_V3.md | - |
 | User voice-over received | Received | submission/video/AIxLab_Voiceover.wav | - |
 | Final narrated MP4 | Created and checked | submission/video/AIxLab_Final_Demo_WITH_VOICEOVER.mp4 | - |
-| YouTube publication | Not done | Text ready in youtube-metadata.md | You upload |
-| Public YouTube URL | Does not exist | - | After upload |
+| YouTube publication | Done, Public | https://youtu.be/di8vPp1k2Sk | - |
+| Public YouTube URL | Exists, saved in the Devpost draft | https://youtu.be/di8vPp1k2Sk | - |
 
 The video was filmed on 2.3.0 and 2.4.0. One small difference today: the suggestion form also has a "Discard suggestion" button.
 
@@ -128,7 +128,7 @@ Only the organizers decide who officially qualifies.
 | Judge installation link | Works as a page; install untested | submission/installation-guide.md | Test on another site | You |
 | Screenshots | Done | submission/demo-assets, 6 images | Upload | You, or Claude with your approval |
 | Final demo video | Narrated version done | submission/video | YouTube upload | You |
-| Public YouTube URL | Missing | - | Upload as Public | You |
+| Public YouTube URL | Done | https://youtu.be/di8vPp1k2Sk | - | - |
 | Main category selected | Not yet: Apps for Business Teams | - | Choose | You, or Claude with your approval |
 | Bonus category selections | Not yet: one only | - | Choose | You decide |
 | Devpost form completed | No, 1 of 5 steps | Draft under My projects | Fill in | Both |
@@ -284,8 +284,8 @@ Only the organizers decide who officially qualifies.
 | Final narrated video | Ready | - |
 | GitHub | Ready | None |
 | Marketplace | Not entered | Your approval |
-| Devpost | Draft, 1 of 5 steps | YouTube link, your details |
-| Overall submission readiness | Not ready | YouTube and Devpost |
+| Devpost | Draft, 3 of 5 steps | Personal answers, terms, submit |
+| Overall submission readiness | Not ready | Devpost personal answers |
 
 | Count | Number |
 |---|---|
