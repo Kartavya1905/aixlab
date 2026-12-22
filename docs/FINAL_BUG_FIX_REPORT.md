@@ -16,7 +16,7 @@ Earlier the same day: two percentages could show as 48% and 53%. Fixed in 2.4.0,
 
 Known and left open (P3): on Experiment, "Add your estimates to see which test is worth running" stays visible after every test has estimates.
 
-## Where each fix was tested (updated 22 December 2026, 6:00 am EST)
+## Where each fix was tested (updated 22 December 2026, 5:50 am EST)
 | Bug | Severity | In production, in Jira | Local browser | Automated test |
 |---|---|---|---|---|
 | BUG-1 | P0 | No | Yes | Yes |

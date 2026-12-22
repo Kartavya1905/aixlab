@@ -1,6 +1,6 @@
 # Devpost submission
 
-Written to match the real form, read on 22 December 2026. **The draft was filled in on 22 December 2026, 6:00 am EST, and not submitted.** Still empty: video link, submitter type, country, province, organization, bonus prize, Forge experience, two opinion questions, three eligibility boxes.
+Written to match the real form, read on 22 December 2026. **The draft was filled in on 22 December 2026, 5:50 am EST, and not submitted.** Still empty: video link, submitter type, country, province, organization, bonus prize, Forge experience, two opinion questions, three eligibility boxes.
 Deadline: **22 December 2026, 12:00 pm Pacific (3:00 pm Eastern)**.
 
 **The form accepts only one bonus prize.** Suggested: Best Agents. It is our deepest integration, and it was run live in production.
