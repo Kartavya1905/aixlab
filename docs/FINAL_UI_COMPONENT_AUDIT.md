@@ -1,6 +1,6 @@
 # UI and component audit
 
-22 December 2026, 5:35 am EST (2:35 am PST). Production app 2.6.0.
+22 December 2026, 5:32 am EST (2:32 am PST). Production app 2.6.0.
 
 "Live" means the production app in Jira. "Local browser" means the same panel and server code in Chrome with in-memory storage, used for faults we cannot cause in Jira. 20 of 58 rows were seen live.
 

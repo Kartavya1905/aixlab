@@ -1,6 +1,6 @@
 # Bug fixes from the final audit
 
-22 December 2026, 5:35 am EST (2:35 am PST). Fixes went out in production 2.5.0 (BUG-1, 2, 3, 5, 6, 7) and 2.6.0 (BUG-4).
+22 December 2026, 5:32 am EST (2:32 am PST). Fixes went out in production 2.5.0 (BUG-1, 2, 3, 5, 6, 7) and 2.6.0 (BUG-4).
 
 | Bug ID | Severity | Component | Reproduction steps | Root cause | Fix applied | Regression test | Final status |
 |---|---|---|---|---|---|---|---|

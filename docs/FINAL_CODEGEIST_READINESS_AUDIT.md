@@ -1,12 +1,12 @@
 # AIxLab: final Codegeist readiness audit
 
-**Written:** 22 December 2026, 5:40 am EST (2:40 am PST, 10:40 UTC). **Production app:** 2.6.0. **Ready to submit now: NO.** The product is ready; the YouTube video and the Devpost form are missing.
+**Written:** 22 December 2026, 5:32 am EST (2:32 am PST, 10:32 UTC). **Production app:** 2.6.0. **Ready to submit now: NO.** The product is ready; the YouTube video and the Devpost form are missing.
 
 ## 1. Deadline and rules (read on the official site today)
 | Item | Official answer |
 |---|---|
 | Deadline | Tuesday 22 December 2026, 12:00 pm Pacific (3:00 pm EST) |
-| Time left at writing | 9 hours 20 minutes |
+| Time left at writing | 9 hours 28 minutes |
 | Your entry | An untitled draft exists on Devpost, 1 of 5 steps done |
 | Video | Under 5 minutes, public on YouTube, shows the app working, no third-party trademarks or music without permission. Narration is not required |
 | Installation | A link that works in a judge's own site, with full set-up instructions |
