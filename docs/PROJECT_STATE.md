@@ -123,4 +123,4 @@ See `docs/BONUS_PRIZE_EVIDENCE.md`. Marketplace needs its own approval.
 
 ## Milestone 15 - submission package: DRAFTED
 
-`submission/` is written. Missing: the video, a public repository and the Devpost entry. Each needs the owner's approval.
+`submission/` is written and the code is public at https://github.com/Kartavya1905/aixlab. Missing: the video and the Devpost entry. Each needs the owner's approval.
