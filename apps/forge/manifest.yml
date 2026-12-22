@@ -35,12 +35,60 @@ modules:
       resource: panel
       resolver:
         function: resolver
+  rovo:agent:
+    - key: aixlab-agent
+      name: AIxLab
+      description: Finds the unanswered question that could change a team decision, using evidence from Jira, Confluence and Teamwork Graph.
+      icon: resource:panel;icon.svg
+      prompt: resource:prompts;agent.txt
+      conversationStarters:
+        - Suggest options and explanations for this work item
+      actions:
+        - aixlab-read-decision
+        - aixlab-suggest-decision
+  action:
+    - key: aixlab-read-decision
+      name: Read decision evidence
+      function: readDecision
+      actionVerb: GET
+      description: Read a Jira work item, its related Jira work, Confluence pages and goals, with the evidence ids that a suggestion must cite. Always call this first.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example ABC-12
+    - key: aixlab-suggest-decision
+      name: Suggest options and explanations
+      function: suggestDecision
+      actionVerb: UPDATE
+      description: Save a suggested objective, actions and competing explanations to the AIxLab panel, where a person reviews them. Returns a list of problems to fix when the suggestion is rejected.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example ABC-12
+        proposal:
+          title: Suggestion as JSON
+          type: string
+          required: true
+          description: >-
+            A JSON object with exactly these fields: objective (string), actions (2 to 5 short strings),
+            hypotheses (2 to 5 objects, each with statement, prediction, observable as strings and
+            assumptions, supporting, conflicting as arrays of strings). supporting and conflicting hold evidence ids only.
   function:
     - key: resolver
       handler: index.handler
+    - key: readDecision
+      handler: index.readDecision
+    - key: suggestDecision
+      handler: index.suggestDecision
 resources:
   - key: panel
     path: ui/dist
+  - key: prompts
+    path: prompts
 permissions:
   scopes:
     - read:jira-work # read the open work item and its links, as the current user

@@ -6,6 +6,7 @@ vi.mock('@forge/api', () => ({
   route: (parts: TemplateStringsArray, ...values: unknown[]) => parts.reduce((out, p, i) => out + p + (i < values.length ? encodeURIComponent(String(values[i])) : ''), ''),
 }));
 import { confluenceSource } from '../src/context/confluence';
+import { readDetails } from '../src/context/details';
 import { graphSource } from '../src/context/graph';
 import { jiraSource, readIssue } from '../src/context/jira';
 import { keywords, rankByOverlap } from '../src/context/keywords';
@@ -83,5 +84,14 @@ describe('adapters', () => {
     expect((await graphSource('c').related(issue)).map((e) => e.title)).toEqual(['Raise activation']);
     fake.requestTeamworkGraph.mockResolvedValueOnce(reply({}, 403));
     expect((await gather(issue, [graphSource('c')])).status[0]!.problem).toMatch(/administrator/);
+  });
+});
+
+describe('details for the model', () => {
+  it('reads text, and leaves out what this person cannot open', async () => {
+    const doc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'First' }] }, { type: 'paragraph', content: [{ type: 'text', text: 'Second' }] }] };
+    fake.requestJira.mockResolvedValueOnce(reply({ fields: { status: { name: 'Done' }, description: doc } })).mockResolvedValueOnce(reply({}, 404));
+    fake.requestConfluence.mockResolvedValueOnce(reply({ body: { atlas_doc_format: { value: JSON.stringify(doc) } } }));
+    expect(await readDetails(['jira:1', 'jira:2', 'confluence:3', 'goal:ari:x'])).toEqual({ 'jira:1': 'Status: Done. First\nSecond', 'confluence:3': 'First\nSecond' });
   });
 });

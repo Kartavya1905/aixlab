@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 /** Current stored data format. Raise it together with a step in store/migrations.ts. */
-export const SCHEMA = 2;
+export const SCHEMA = 3;
 
 const id = z.string().regex(/^[A-Za-z0-9:_-]{1,120}$/);
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -17,8 +17,23 @@ export const inputSource = z.enum(['assumed', 'elicited', 'estimated', 'measured
 
 /** A pointer to evidence. Titles stay out of storage; each viewer loads them with their own permissions. */
 export const evidenceRef = z.object({ id: z.string().min(1).max(300) });
-/** A competing explanation. */
-export const hypothesis = z.object({ id, statement: text(500), prior: probability, priorSource: inputSource });
+const evidenceIds = z.array(z.string().min(1).max(300)).max(10);
+/** A competing explanation, stated so that something observable could contradict it. */
+export const hypothesis = z.object({
+  id, statement: text(500), prediction: text(500), observable: z.string().trim().max(500),
+  assumptions: z.array(text(300)).max(5), supporting: evidenceIds, conflicting: evidenceIds,
+  prior: probability, priorSource: inputSource,
+});
+const distinct = (values: string[]) => new Set(values.map((v) => v.trim().toLowerCase())).size === values.length;
+/** What the language model may suggest. It has no numbers: model-made probabilities are not calibrated. */
+export const proposal = z.strictObject({
+  objective: text(500),
+  actions: z.array(text(200)).min(2).max(5).refine(distinct, 'Actions must differ from each other'),
+  hypotheses: z.array(z.strictObject({
+    statement: text(500), prediction: text(500), observable: text(500),
+    assumptions: z.array(text(300)).max(5), supporting: evidenceIds, conflicting: evidenceIds,
+  })).min(2).max(5).refine((h) => distinct(h.map((x) => x.statement)), 'Hypotheses must differ from each other'),
+});
 /** Something the team could do, with its utility if each hypothesis is true. */
 export const action = z.object({ id, name: text(200), utility: z.record(id, z.number()) });
 export const objective = z.object({ statement: text(500), utilityUnit: text(60) });
@@ -33,6 +48,8 @@ export const decision = z.object({
   ...record, issueId: id, issueKey: text(50), question: text(500),
   objective: objective.nullable(),
   confirmed: z.boolean(),
+  /** An unreviewed suggestion. Never used in any calculation. */
+  proposal: proposal.nullable(),
   actions: z.array(action).max(10).refine(uniqueIds, 'Action ids must be unique'),
   hypotheses: z.array(hypothesis).max(5).refine(uniqueIds, 'Hypothesis ids must be unique'),
   unknowns: z.array(consequentialUnknown).max(10),
@@ -45,6 +62,7 @@ export const decision = z.object({
   if (d.actions.some((a) => Object.keys(a.utility).some((h) => !known.has(h)))) fail('A utility refers to an unknown hypothesis');
   if (d.unknowns.some((u) => u.hypothesisIds.some((h) => !known.has(h)))) fail('An unknown refers to a missing hypothesis');
   if (d.confirmed && (!d.objective || d.actions.length < 2)) fail('A confirmed decision needs an objective and two actions');
+  if (d.confirmed && d.hypotheses.length < 2) fail('A confirmed decision needs two hypotheses');
 });
 
 export const experimentResult = z.object({
@@ -78,6 +96,7 @@ export const audit = z.object({
 /** Per-installation metadata. Forge already separates installations; this records the data format. */
 export const installation = z.object({ ...record, createdAt: timestamp });
 
+export type Proposal = z.infer<typeof proposal>;
 export type Hypothesis = z.infer<typeof hypothesis>;
 export type Action = z.infer<typeof action>;
 export type Objective = z.infer<typeof objective>;

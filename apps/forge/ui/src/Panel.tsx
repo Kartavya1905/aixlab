@@ -1,110 +1,52 @@
-import { invoke, router } from '@forge/bridge';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import type { Evidence, SourceStatus } from '../../src/context/types';
-import type { Decision } from '../../src/domain/types';
-
-type Reply<T> = { ok: true; data: T } | { ok: false; error: string; conflict?: boolean };
-interface PanelData { issue: { key: string; summary: string }; decision: Decision | null; history: HistoryItem[] }
-interface HistoryItem { id: string; action: string; at: string }
-
-class ReplyError extends Error {
-  constructor(message: string, readonly conflict: boolean) { super(message); }
-}
-
-async function call<T>(name: string, payload?: Record<string, unknown>): Promise<T> {
-  const reply = (await invoke(name, payload)) as Reply<T>;
-  if (!reply.ok) throw new ReplyError(reply.error, reply.conflict === true);
-  return reply.data;
-}
+import { rovo } from '@forge/bridge';
+import { useCallback, useEffect, useState } from 'react';
+import { call, type ContextData, type PanelData } from './api';
+import { ConnectedWork } from './ConnectedWork';
+import { DecisionEditor } from './DecisionEditor';
 
 const HISTORY_LABELS: Record<string, string> = {
   started: 'Decision started', migrated: 'Moved to the new storage format', 'objective-set': 'Objective saved',
+  suggested: 'Rovo made a suggestion', confirmed: 'Objective, options and explanations confirmed',
 };
-
-function ObjectiveForm({ decision, onSaved, onConflict }: { decision: Decision; onSaved: () => Promise<void>; onConflict: () => Promise<void> }) {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // One id per intended save: retrying after a lost reply cannot apply it twice.
-  const requestId = useRef(crypto.randomUUID());
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const statement = String(new FormData(event.currentTarget).get('statement') ?? '');
-    setBusy(true);
-    setError(null);
-    try {
-      await call('setObjective', { requestId: requestId.current, version: decision.version, statement, utilityUnit: 'points' });
-      requestId.current = crypto.randomUUID();
-      await onSaved();
-    } catch (e) {
-      setError((e as Error).message);
-      if (e instanceof ReplyError && e.conflict) {
-        requestId.current = crypto.randomUUID();
-        await onConflict();
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form onSubmit={submit}>
-      <label htmlFor="objective">What are you trying to achieve?</label>
-      <input id="objective" name="statement" required maxLength={500} autoComplete="off" key={decision.version}
-        defaultValue={decision.objective?.statement ?? ''} placeholder="For example: raise activation before launch" />
-      {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save objective'}</button>
-    </form>
-  );
-}
-
-const SOURCE_NAMES = { jira: 'Jira', confluence: 'Confluence', graph: 'Teamwork Graph' } as const;
-
-function ConnectedWork() {
-  const [context, setContext] = useState<{ evidence: Evidence[]; status: SourceStatus[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => {
-    setError(null);
-    call<{ evidence: Evidence[]; status: SourceStatus[] }>('loadContext').then(setContext, (e: Error) => setError(e.message));
-  }, []);
-  useEffect(load, [load]);
-
-  if (error) return <p className="error" role="alert">{error} <button type="button" className="link" onClick={load}>Try again</button></p>;
-  if (!context) return <p className="muted" role="status">Looking through Jira, Confluence and Teamwork Graph…</p>;
-  const problems = context.status.filter((s) => s.problem);
-  const quiet = context.status.filter((s) => !s.problem && s.count === 0);
-  return (
-    <>
-      {context.evidence.length === 0
-        ? <p className="muted">Nothing related found. Linking a work item or page gives AIxLab something to reason from.</p>
-        : (
-          <ul className="evidence">
-            {context.evidence.map((e) => (
-              <li key={e.id}>
-                <button type="button" className="link" onClick={() => void router.open(e.url)}>{e.title}</button>
-                <span className="muted">{e.provenance.map((p) => `${p.label} (${SOURCE_NAMES[p.source]})`).join(', ')}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      {quiet.length > 0 && <p className="muted">Nothing found in {quiet.map((s) => SOURCE_NAMES[s.source]).join(' or ')}.</p>}
-      {problems.map((s) => <p key={s.source} className="muted">{SOURCE_NAMES[s.source]}: {s.problem}.</p>)}
-    </>
-  );
-}
+const POLL_MS = 5000;
+const POLL_LIMIT = 36; // three minutes
 
 export function Panel() {
   const [data, setData] = useState<PanelData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [context, setContext] = useState<ContextData | null>(null);
+  const [contextError, setContextError] = useState<string | null>(null);
 
+  const refresh = useCallback(async () => setData(await call<PanelData>('loadPanel')), []);
   const load = useCallback(() => {
     setError(null);
-    call<PanelData>('loadPanel').then(setData, (e: Error) => setError(e.message));
-  }, []);
+    refresh().catch((e: Error) => setError(e.message));
+  }, [refresh]);
   useEffect(load, [load]);
 
-  const refresh = async () => setData(await call<PanelData>('loadPanel'));
+  const started = !!data?.decision;
+  const loadContext = useCallback(() => {
+    setContextError(null);
+    call<ContextData>('loadContext').then(setContext, (e: Error) => setContextError(e.message));
+  }, []);
+  useEffect(() => { if (started) loadContext(); }, [started, loadContext]);
+
+  // While Rovo works in its own chat, look for its suggestion so the person need not reload the page.
+  const version = data?.decision?.version;
+  useEffect(() => {
+    if (!waiting) return;
+    let left = POLL_LIMIT;
+    const timer = setInterval(() => {
+      if (left-- <= 0) return setWaiting(false);
+      call<PanelData>('loadPanel').then((next) => {
+        if (next.decision?.version !== version) { setData(next); setWaiting(false); }
+      }, () => {}); // a missed check is harmless; the next one tries again
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [waiting, version]);
 
   const start = async () => {
     setBusy(true);
@@ -116,6 +58,16 @@ export function Panel() {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const askRovo = async () => {
+    setError(null);
+    try {
+      await rovo.open({ type: 'forge', agentKey: 'aixlab-agent', agentName: 'AIxLab', prompt: `Suggest options and explanations for ${data!.issue.key}` });
+      setWaiting(true);
+    } catch {
+      setError('Rovo could not be opened. You can fill in the options below yourself.');
     }
   };
 
@@ -141,22 +93,39 @@ export function Panel() {
     );
   }
 
+  const review = !decision.confirmed || !!decision.proposal || editing;
   return (
     <main>
-      <p className="label">Decision draft</p>
       <h2>{decision.question}</h2>
       {problem}
-      <ObjectiveForm decision={decision} onSaved={refresh} onConflict={refresh} />
+      {review ? (
+        <>
+          {!decision.proposal && !editing && (
+            <p>
+              <button type="button" onClick={askRovo} disabled={waiting}>{waiting ? 'Waiting for Rovo…' : 'Suggest these with Rovo'}</button>
+              <span className="muted"> or fill them in yourself.</span>
+            </p>
+          )}
+          <DecisionEditor key={decision.version} decision={decision} context={context} onConflict={refresh}
+            onSaved={async () => { setEditing(false); await refresh(); }} />
+        </>
+      ) : (
+        <section>
+          <p>{decision.objective!.statement}</p>
+          <h3>Options</h3>
+          <ul>{decision.actions.map((a) => <li key={a.id}>{a.name}</li>)}</ul>
+          <h3>Possible explanations</h3>
+          <ul>{decision.hypotheses.map((h) => <li key={h.id}>{h.statement}</li>)}</ul>
+          <button type="button" onClick={() => setEditing(true)}>Edit</button>
+        </section>
+      )}
       <section>
         <h3>Connected work</h3>
-        <ConnectedWork />
+        <ConnectedWork context={context} error={contextError} onRetry={loadContext} />
       </section>
-      <p className="muted">No recommendation yet: the objective and possible actions have not been confirmed.</p>
       <details>
         <summary>History</summary>
-        <ul>
-          {history.map((h) => <li key={h.id}>{HISTORY_LABELS[h.action] ?? h.action}, {new Date(h.at).toLocaleString()}</li>)}
-        </ul>
+        <ul>{history.map((h) => <li key={h.id}>{HISTORY_LABELS[h.action] ?? h.action}, {new Date(h.at).toLocaleString()}</li>)}</ul>
       </details>
     </main>
   );

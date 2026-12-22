@@ -15,6 +15,8 @@ const steps: Record<number, (old: Raw) => Raw> = {
     ...old, schema: 2,
     ...(Array.isArray(old.evidence) && { evidence: (old.evidence as { id: string }[]).map(({ id }) => ({ id })) }),
   }),
+  // 2 -> 3: decisions can hold a suggestion. No hypotheses existed before this version.
+  2: (old) => ({ ...old, schema: 3, ...('confirmed' in old && { proposal: null }) }),
 };
 
 export function migrate(raw: unknown): Raw {

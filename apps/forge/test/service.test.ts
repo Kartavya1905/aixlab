@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getDecision } from '../src/mcp/tools';
-import { AccessError, loadPanel, setObjective, startDecision, type Deps } from '../src/service';
+import { AccessError, confirmDecision, describeForModel, loadPanel, saveProposal, startDecision, type ConfirmInput, type Deps } from '../src/service';
 import { ConflictError } from '../src/store/backend';
 import { memoryBackend } from '../src/store/memory';
 import { migrate } from '../src/store/migrations';
@@ -10,13 +10,15 @@ const link = { id: 'jira:2', title: 'X-2: Research', url: 'https://s.atlassian.n
 function setup(over: Partial<Deps> = {}, legacy: Record<string, unknown> = {}) {
   const backend = memoryBackend(legacy);
   const deps: Deps = {
-    repo: new Repository(backend), actor: 'user-1', canEdit: async () => true, now: () => new Date('2026-12-22T00:00:00Z'),
+    repo: new Repository(backend), actor: 'user-1', canEdit: async () => true, readDetails: async (ids) => Object.fromEntries(ids.map((i) => [i, `text of ${i}`])), now: () => new Date('2026-12-22T00:00:00Z'),
     readIssue: async (id) => ({ id, key: `X-${id}`, summary: `Question ${id}`, evidence: [link] }),
     sources: [{ name: 'jira', related: async (i) => i.evidence }], ...over,
   };
   return { deps, backend };
 }
-const objective = (requestId: string, version: number, statement = 'Raise activation') => ({ requestId, version, statement, utilityUnit: 'points' });
+const claim = (statement: string, supporting: string[] = []) => ({ statement, prediction: 'p', observable: 'o', assumptions: [], supporting, conflicting: [] });
+const suggestion = { objective: 'Raise activation', actions: ['Simplify onboarding', 'Rewrite messaging'], hypotheses: [claim('Too many steps', ['jira:2']), claim('Value is unclear')] };
+const confirm = (requestId: string, version: number, objective = 'Raise activation'): ConfirmInput => ({ requestId, version, objective, actions: suggestion.actions, hypotheses: [claim('Too many steps'), claim('Value is unclear')] });
 
 describe('decisions', () => {
   it('starts once and survives a restart', async () => {
@@ -36,16 +38,54 @@ describe('decisions', () => {
   it('applies a retried request once', async () => {
     const { deps } = setup();
     await startDecision(deps, '1');
-    expect((await setObjective(deps, '1', objective('r1', 1))).version).toBe(2);
-    expect((await setObjective(deps, '1', objective('r1', 1))).version).toBe(2);
-    expect((await deps.repo.list('audit', 'issue-1')).map((a) => a.action).sort()).toEqual(['objective-set', 'started']);
+    expect((await confirmDecision(deps, '1', confirm('r1', 1))).version).toBe(2);
+    expect((await confirmDecision(deps, '1', confirm('r1', 1))).version).toBe(2);
+    expect((await deps.repo.list('audit', 'issue-1')).map((a) => a.action).sort()).toEqual(['confirmed', 'started']);
   });
   it('rejects a stale edit and keeps the first one', async () => {
     const { deps } = setup();
     await startDecision(deps, '1');
-    await setObjective(deps, '1', objective('r1', 1, 'First'));
-    await expect(setObjective(deps, '1', objective('r2', 1, 'Second'))).rejects.toThrow(ConflictError);
+    await confirmDecision(deps, '1', confirm('r1', 1, 'First'));
+    await expect(confirmDecision(deps, '1', confirm('r2', 1, 'Second'))).rejects.toThrow(ConflictError);
     expect((await loadPanel(deps, '1')).decision?.objective?.statement).toBe('First');
+  });
+});
+
+describe('suggestions', () => {
+  it('gives the model evidence with ids and text', async () => {
+    const { deps } = setup();
+    const seen = await describeForModel(deps, 'X-1');
+    expect(seen.evidence).toEqual([{ id: 'jira:2', title: 'X-2: Research', why: 'Linked', text: 'text of jira:2' }]);
+  });
+  it('is saved for review but changes nothing until a person confirms', async () => {
+    const { deps } = setup();
+    expect(await saveProposal(deps, '1', '```json\n' + JSON.stringify(suggestion) + '\n```')).toEqual({ saved: true, workItem: 'X-1' });
+    const draft = (await loadPanel(deps, '1')).decision!;
+    expect(draft).toMatchObject({ confirmed: false, actions: [], hypotheses: [], proposal: suggestion });
+    const done = await confirmDecision(deps, '1', { requestId: 'c', version: draft.version, ...suggestion });
+    expect(done).toMatchObject({ confirmed: true, proposal: null, evidence: [{ id: 'jira:2' }] });
+    expect(done.hypotheses.map((h) => [h.id, h.prior, h.priorSource])).toEqual([['h1', 0.5, 'assumed'], ['h2', 0.5, 'assumed']]);
+  });
+  it('rejects bad suggestions with reasons and stores nothing', async () => {
+    const { deps, backend } = setup();
+    const [first, second] = suggestion.hypotheses;
+    for (const [bad, reason] of [
+      ['not json', /JSON/],
+      [{ ...suggestion, hypotheses: [first] }, /hypotheses/],
+      [{ ...suggestion, actions: ['Same', 'same '] }, /differ/],
+      [{ ...suggestion, hypotheses: [{ ...first, supporting: ['jira:999'] }, second] }, /not an evidence id/],
+      [{ ...suggestion, hypotheses: [{ ...first, probability: 0.9 }, second] }, /probability/],
+    ] as const) {
+      const result = await saveProposal(deps, '1', typeof bad === 'string' ? bad : JSON.stringify(bad));
+      expect(result.saved).toBe(false);
+      expect(result.saved === false && result.problems.join()).toMatch(reason);
+    }
+    expect(backend.rows.size).toBe(0);
+  });
+  it('does not let a person or browser cite evidence nobody checked', async () => {
+    const { deps } = setup();
+    await startDecision(deps, '1');
+    await expect(confirmDecision(deps, '1', { ...confirm('r', 1), hypotheses: [claim('a', ['jira:77']), claim('b')] })).rejects.toThrow(ValidationError);
   });
 });
 
@@ -55,7 +95,7 @@ describe('validation and access', () => {
     const decision = await startDecision(deps, '1');
     const size = backend.rows.size;
     const request = { id: 'bad', actor: 'user-1', action: 'edit', at: decision.updatedAt, decisionId: decision.id };
-    const h = (id: string, prior: number) => ({ id, statement: id, prior, priorSource: 'assumed' as const });
+    const h = (id: string, prior: number) => ({ ...claim(id), id, prior, priorSource: 'assumed' as const });
     for (const bad of [
       { question: ' ' }, { confirmed: true }, { hypotheses: [h('a', 0.5), h('b', 0.4)] }, { hypotheses: [h('a', 0.5), h('a', 0.5)] },
       { actions: [{ id: 'x', name: 'X', utility: { ghost: 1 } }] }, { evidence: [{ id: '' }] },
@@ -68,7 +108,7 @@ describe('validation and access', () => {
     const { deps } = setup();
     const decision = await startDecision(deps, '1');
     const at = decision.updatedAt;
-    const task = { schema: 2 as const, id: 't1', version: 0, decisionId: decision.id, state: 'running' as const, updatedAt: at };
+    const task = { schema: 3 as const, id: 't1', version: 0, decisionId: decision.id, state: 'running' as const, updatedAt: at };
     await expect(deps.repo.apply({ id: 'r', actor: 'u', action: 'x', at, decisionId: decision.id },
       [{ entity: 'agent-task', record: task }, { entity: 'decision', record: { ...decision, version: 9 } }])).rejects.toThrow(ConflictError);
     expect(await deps.repo.get('agent-task', 't1')).toBeNull();
@@ -92,7 +132,7 @@ describe('migrations', () => {
     const legacy: Record<string, unknown> = { 1: old };
     const { deps } = setup({}, legacy);
     const [a, b] = await Promise.all([loadPanel(deps, '1'), loadPanel(deps, '1')]);
-    expect(a.decision).toMatchObject({ question: 'Old', schema: 2, version: 1, unknowns: [], evidence: [{ id: 'jira:2' }] });
+    expect(a.decision).toMatchObject({ question: 'Old', schema: 3, version: 1, unknowns: [], proposal: null, evidence: [{ id: 'jira:2' }] });
     expect(b.decision).toEqual(a.decision);
     expect(legacy).toEqual({});
   });
