@@ -43,9 +43,11 @@ modules:
       prompt: resource:prompts;agent.txt
       conversationStarters:
         - Suggest options and explanations for this work item
+        - Suggest ways to find out which explanation is right
       actions:
         - aixlab-read-decision
         - aixlab-suggest-decision
+        - aixlab-suggest-tests
   action:
     - key: aixlab-read-decision
       name: Read decision evidence
@@ -77,6 +79,24 @@ modules:
             A JSON object with exactly these fields: objective (string), actions (2 to 5 short strings),
             hypotheses (2 to 5 objects, each with statement, prediction, observable as strings and
             assumptions, supporting, conflicting as arrays of strings). supporting and conflicting hold evidence ids only.
+    - key: aixlab-suggest-tests
+      name: Suggest ways to find out
+      function: suggestTests
+      actionVerb: UPDATE
+      description: Save 1 to 4 suggested tests that could tell the confirmed explanations apart. Only works after the team has confirmed the options and explanations. Returns problems to fix when rejected.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example ABC-12
+        tests:
+          title: Tests as JSON
+          type: string
+          required: true
+          description: >-
+            A JSON array of 1 to 4 objects, each with exactly these string fields: kind (one of controlled, interview,
+            messaging, operational, observational), name, method, audience, measure, yesResult.
   function:
     - key: resolver
       handler: index.handler
@@ -84,6 +104,8 @@ modules:
       handler: index.readDecision
     - key: suggestDecision
       handler: index.suggestDecision
+    - key: suggestTests
+      handler: index.suggestTests
 resources:
   - key: panel
     path: ui/dist

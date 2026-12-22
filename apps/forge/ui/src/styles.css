@@ -40,6 +40,11 @@ table { border-collapse: collapse; width: 100%; margin: 0 0 8px; }
 th, td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--ds-border, #0b120e24); font-weight: 400; }
 thead th { font-weight: 500; color: var(--ds-text-subtle, #505258); }
 td input, .percent input { width: 72px; margin: 0; }
+.percent span { white-space: nowrap; }
+.percent label { font-weight: 500; }
+select { font: inherit; color: inherit; padding: 6px 8px; margin-bottom: 8px; border-radius: 6px; border: 1px solid var(--ds-border-input, #8c8f97); background: var(--ds-background-input, #fff); }
+.evidence .test { padding: 12px 0; border-top: 1px solid var(--ds-border, #0b120e24); }
+.test p { margin-bottom: 4px; }
 .percent { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 4px 0; }
 .answer { font-size: 16px; line-height: 24px; font-weight: 600; margin-bottom: 4px; }
 .card { border: 1px solid var(--ds-border, #0b120e24); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }

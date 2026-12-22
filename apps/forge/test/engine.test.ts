@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { Decision, Finding } from '../src/domain/types';
+import type { Decision, Experiment, Finding } from '../src/domain/types';
 import { bestAction, priorBeliefs, valueExperiment, type Candidate } from '../src/engine/decision';
-import { recommend } from '../src/engine/experiment';
+import { basisOf, CAUSAL_LIMITS, compare, recommend } from '../src/engine/experiment';
 import { assessReuse } from '../src/engine/finding';
 import { advance } from '../src/agent/coordinator';
 
 const claim = { statement: 's', prediction: 'p', observable: '', assumptions: [], supporting: [], conflicting: [] };
 const decision: Decision = {
-  schema: 3, version: 1, unknowns: [], proposal: null, id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' }, confirmed: true, evidence: [], createdAt: '', updatedAt: '',
+  schema: 4, version: 1, unknowns: [], proposal: null, id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' }, confirmed: true, evidence: [], createdAt: '', updatedAt: '',
   hypotheses: [
     { id: 'H1', ...claim, prior: 0.6, priorSource: 'assumed' },
     { id: 'H2', ...claim, prior: 0.4, priorSource: 'assumed' },
@@ -54,9 +54,35 @@ describe('value of information', () => {
   });
 });
 
+describe('comparing tests', () => {
+  const test = (id: string, yes: [number, number], cost: number, over: Partial<Experiment> = {}): Experiment => ({
+    schema: 4, id, version: 1, decisionId: 'd', suggestedBy: 'team', status: 'proposed', result: null, updatedAt: '',
+    design: { kind: 'interview', name: id, method: 'm', audience: 'a', measure: 'c', yesResult: 'y' },
+    estimate: { chanceOfYes: { H1: yes[0], H2: yes[1] }, cost, delayCost: 1, downside: 1, basis: basisOf(decision) }, ...over,
+  });
+  it('prefers a cheap test over a more accurate expensive one, and says what each result leads to', () => {
+    // Accurate: posterior after "no" is strong, EVSI 24.5, but it costs 25 in total.
+    const advice = compare(decision, [test('accurate', [0.95, 0.05], 23), test('cheap', [0.8, 0.3], 3)])!;
+    expect(advice).toMatchObject({ kind: 'experiment', experimentId: 'cheap' });
+    expect(advice.ranked[0]!.netValue).toBeCloseTo(6.2, 9);
+    expect(advice.plan.map((p) => [p.outcomeId, Number(p.probability.toFixed(6)), p.actionId])).toEqual([['yes', 0.6, 'A'], ['no', 0.4, 'B']]);
+  });
+  it('recommends acting now when every test costs more than it teaches', () => {
+    expect(compare(decision, [test('a', [0.8, 0.3], 30), test('b', [0.5, 0.5], 0)])).toMatchObject({ kind: 'act-now', experimentId: null });
+  });
+  it('ignores removed tests, missing numbers, and numbers given for different explanations', () => {
+    expect(compare(decision, [test('a', [0.8, 0.3], 1, { status: 'rejected' }), test('b', [0.8, 0.3], 1, { estimate: null })])).toBeNull();
+    const reworded = { ...decision, hypotheses: decision.hypotheses.map((h) => ({ ...h, statement: 'changed' })) };
+    expect(compare(reworded, [test('a', [0.8, 0.3], 1)])).toBeNull();
+  });
+  it('claims cause and effect only for controlled tests', () => {
+    expect(Object.entries(CAUSAL_LIMITS).filter(([, t]) => /Can show cause/.test(t)).map(([k]) => k)).toEqual(['controlled']);
+  });
+});
+
 describe('finding reuse', () => {
   const context = { population: 'New users', mechanism: 'Onboarding complexity', metric: 'Activation' };
-  const finding: Finding = { schema: 3, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
+  const finding: Finding = { schema: 4, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
   const now = new Date('2026-12-22');
   it('labels by compatibility', () => {
     expect(assessReuse(finding, context, now).label).toBe('Likely reusable');

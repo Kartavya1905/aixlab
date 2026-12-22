@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getDecision } from '../src/mcp/tools';
-import { AccessError, confirmDecision, describeForModel, loadPanel, saveProposal, setEstimates, startDecision, type ConfirmInput, type Deps } from '../src/service';
+import { AccessError, addExperiment, confirmDecision, describeForModel, estimateExperiment, loadPanel, removeExperiment, saveDesigns, saveProposal, setEstimates, startDecision, type ConfirmInput, type Deps } from '../src/service';
 import { ConflictError } from '../src/store/backend';
 import { memoryBackend } from '../src/store/memory';
 import { migrate } from '../src/store/migrations';
@@ -122,6 +122,41 @@ describe('estimates', () => {
   });
 });
 
+describe('tests', () => {
+  const design = { kind: 'interview' as const, name: 'Talk to 5 new users', method: 'm', audience: 'a', measure: 'c', yesResult: 'y' };
+  async function ready() {
+    const made = setup();
+    await startDecision(made.deps, '1');
+    await confirmDecision(made.deps, '1', confirm('r1', 1));
+    await setEstimates(made.deps, '1', { requestId: 'e1', version: 2, priors: { h1: 60, h2: 40 }, utilities: { a1: { h1: 100, h2: 20 }, a2: { h1: 30, h2: 90 } } });
+    return made;
+  }
+  it('goes from a suggested design to advice only after the team adds numbers', async () => {
+    const { deps } = await ready();
+    expect(await saveDesigns(deps, '1', JSON.stringify([design]))).toEqual({ saved: true, workItem: 'X-1' });
+    expect(await saveDesigns(deps, '1', JSON.stringify([design]))).toMatchObject({ saved: false });
+    let panel = await loadPanel(deps, '1');
+    expect(panel).toMatchObject({ advice: null, experiments: [{ suggestedBy: 'rovo', estimate: null }] });
+    const { id: experimentId, version } = panel.experiments[0]!;
+    await estimateExperiment(deps, '1', { requestId: 'x1', experimentId, version, chanceOfYes: { h1: 80, h2: 30 }, cost: 5, delayCost: 1, downside: 1 });
+    panel = await loadPanel(deps, '1');
+    expect(panel.advice?.ranked[0]?.netValue).toBeCloseTo(4.2, 9);
+    await removeExperiment(deps, '1', { requestId: 'x2', experimentId, version: 2 });
+    expect((await loadPanel(deps, '1')).experiments).toEqual([]);
+  });
+  it('rejects model numbers, unconfirmed decisions and tests from another work item', async () => {
+    const { deps } = await ready();
+    expect(await saveDesigns(deps, '1', JSON.stringify([{ ...design, successRate: 0.9 }]))).toMatchObject({ saved: false });
+    expect(await saveDesigns(deps, '2', JSON.stringify([design]))).toMatchObject({ saved: false });
+    await addExperiment(deps, '1', { requestId: 'n1', design });
+    const { id: experimentId } = (await loadPanel(deps, '1')).experiments[0]!;
+    await startDecision(deps, '2');
+    await confirmDecision(deps, '2', confirm('r1', 1));
+    await expect(removeExperiment(deps, '2', { requestId: 'z', experimentId, version: 1 })).rejects.toThrow(ValidationError);
+    await expect(estimateExperiment(deps, '1', { requestId: 'y', experimentId, version: 1, chanceOfYes: { h1: 80 }, cost: 1, delayCost: 0, downside: 0 })).rejects.toThrow(ValidationError);
+  });
+});
+
 describe('validation and access', () => {
   it('rejects invalid writes without leaving anything behind', async () => {
     const { deps, backend } = setup();
@@ -141,7 +176,7 @@ describe('validation and access', () => {
     const { deps } = setup();
     const decision = await startDecision(deps, '1');
     const at = decision.updatedAt;
-    const task = { schema: 3 as const, id: 't1', version: 0, decisionId: decision.id, state: 'running' as const, updatedAt: at };
+    const task = { schema: 4 as const, id: 't1', version: 0, decisionId: decision.id, state: 'running' as const, updatedAt: at };
     await expect(deps.repo.apply({ id: 'r', actor: 'u', action: 'x', at, decisionId: decision.id },
       [{ entity: 'agent-task', record: task }, { entity: 'decision', record: { ...decision, version: 9 } }])).rejects.toThrow(ConflictError);
     expect(await deps.repo.get('agent-task', 't1')).toBeNull();
@@ -165,7 +200,7 @@ describe('migrations', () => {
     const legacy: Record<string, unknown> = { 1: old };
     const { deps } = setup({}, legacy);
     const [a, b] = await Promise.all([loadPanel(deps, '1'), loadPanel(deps, '1')]);
-    expect(a.decision).toMatchObject({ question: 'Old', schema: 3, version: 1, unknowns: [], proposal: null, evidence: [{ id: 'jira:2' }] });
+    expect(a.decision).toMatchObject({ question: 'Old', schema: 4, version: 1, unknowns: [], proposal: null, evidence: [{ id: 'jira:2' }] });
     expect(b.decision).toEqual(a.decision);
     expect(legacy).toEqual({});
   });

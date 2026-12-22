@@ -4,14 +4,19 @@ import { call, type ContextData, type PanelData } from './api';
 import { ConnectedWork } from './ConnectedWork';
 import { DecisionCard } from './DecisionCard';
 import { DecisionEditor } from './DecisionEditor';
+import { Experiments } from './Experiments';
 import { EstimateForm } from './EstimateForm';
 
 const HISTORY_LABELS: Record<string, string> = {
   started: 'Decision started', migrated: 'Moved to the new storage format', 'objective-set': 'Objective saved',
   suggested: 'Rovo made a suggestion', confirmed: 'Objective, options and explanations confirmed', estimated: 'Team estimates saved',
+  'tests-suggested': 'Rovo suggested tests', 'test-added': 'Test added', 'test-estimated': 'Test estimates saved', 'test-removed': 'Test removed',
 };
 const POLL_MS = 5000;
 const POLL_LIMIT = 36; // three minutes
+
+/** Changes whenever the decision or any test does. */
+const fingerprint = (d: PanelData) => [d.decision?.version, ...d.experiments.map((e) => e.id + e.version)].join();
 
 export function Panel() {
   const [data, setData] = useState<PanelData | null>(null);
@@ -37,18 +42,18 @@ export function Panel() {
   useEffect(() => { if (started) loadContext(); }, [started, loadContext]);
 
   // While Rovo works in its own chat, look for its suggestion so the person need not reload the page.
-  const version = data?.decision?.version;
+  const signature = data && fingerprint(data);
   useEffect(() => {
     if (!waiting) return;
     let left = POLL_LIMIT;
     const timer = setInterval(() => {
       if (left-- <= 0) return setWaiting(false);
       call<PanelData>('loadPanel').then((next) => {
-        if (next.decision?.version !== version) { setData(next); setWaiting(false); }
+        if (fingerprint(next) !== signature) { setData(next); setWaiting(false); }
       }, () => {}); // a missed check is harmless; the next one tries again
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [waiting, version]);
+  }, [waiting, signature]);
 
   const start = async () => {
     setBusy(true);
@@ -63,13 +68,13 @@ export function Panel() {
     }
   };
 
-  const askRovo = async () => {
+  const askRovo = async (request: string) => {
     setError(null);
     try {
-      await rovo.open({ type: 'forge', agentKey: 'aixlab-agent', agentName: 'AIxLab', prompt: `Suggest options and explanations for ${data!.issue.key}` });
+      await rovo.open({ type: 'forge', agentKey: 'aixlab-agent', agentName: 'AIxLab', prompt: `${request} for ${data!.issue.key}` });
       setWaiting(true);
     } catch {
-      setError('Rovo could not be opened. You can fill in the options below yourself.');
+      setError('Rovo could not be opened. You can fill this in yourself.');
     }
   };
 
@@ -81,7 +86,7 @@ export function Panel() {
   );
   if (!data) return <main>{problem ?? <p className="muted" role="status">Loading AIxLab…</p>}</main>;
 
-  const { decision, analysis, history } = data;
+  const { decision, analysis, experiments, advice, history } = data;
   const saved = async () => { setEditing(null); await refresh(); };
   if (!decision) {
     return (
@@ -105,7 +110,7 @@ export function Panel() {
         <>
           {!decision.proposal && !editing && (
             <p>
-              <button type="button" onClick={askRovo} disabled={waiting}>{waiting ? 'Waiting for Rovo…' : 'Suggest these with Rovo'}</button>
+              <button type="button" onClick={() => void askRovo('Suggest options and explanations')} disabled={waiting}>{waiting ? 'Waiting for Rovo…' : 'Suggest these with Rovo'}</button>
               <span className="muted"> or fill them in yourself.</span>
             </p>
           )}
@@ -113,7 +118,11 @@ export function Panel() {
             onSaved={saved} />
         </>
       ) : analysis && editing !== 'numbers' ? (
-        <DecisionCard decision={decision} analysis={analysis} onEdit={setEditing} />
+        <>
+          <DecisionCard decision={decision} analysis={analysis} onEdit={setEditing} />
+          <Experiments decision={decision} analysis={analysis} experiments={experiments} advice={advice} refresh={refresh}
+            waiting={waiting} askRovo={() => void askRovo('Suggest ways to find out which explanation is right')} />
+        </>
       ) : (
         <EstimateForm key={decision.version} decision={decision} onSaved={saved} onConflict={refresh} onEditOptions={() => setEditing('options')} />
       )}

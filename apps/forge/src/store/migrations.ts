@@ -17,6 +17,8 @@ const steps: Record<number, (old: Raw) => Raw> = {
   }),
   // 2 -> 3: decisions can hold a suggestion. No hypotheses existed before this version.
   2: (old) => ({ ...old, schema: 3, ...('confirmed' in old && { proposal: null }) }),
+  // 3 -> 4: only the experiment format changed, and none had been stored.
+  3: (old) => ({ ...old, schema: 4 }),
 };
 
 export function migrate(raw: unknown): Raw {

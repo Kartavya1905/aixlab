@@ -1,8 +1,15 @@
 // Decision engine: deterministic expected utility, Bayes and value of information.
-import type { Action, Decision, Experiment, Hypothesis } from '../domain/types';
+import type { Action, Decision, Hypothesis } from '../domain/types';
 
 /** The part of an experiment the math needs. */
-export type Candidate = Pick<Experiment, 'id' | 'outcomes' | 'cost' | 'delayCost' | 'downside'>;
+export interface Candidate {
+  id: string;
+  /** likelihood[hypothesisId] = P(this outcome | hypothesis). */
+  outcomes: { id: string; likelihood: Record<string, number> }[];
+  cost: number;
+  delayCost: number;
+  downside: number;
+}
 type Beliefs = Record<string, number>;
 type Model = Pick<Decision, 'actions' | 'hypotheses'>;
 const EPS = 1e-6;

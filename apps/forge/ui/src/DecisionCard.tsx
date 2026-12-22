@@ -1,8 +1,6 @@
 import type { Decision } from '../../src/domain/types';
 import type { Analysis } from '../../src/engine/analysis';
-
-const points = (n: number) => `${Number(n.toFixed(1))} points`;
-const percent = (p: number) => `${Math.round(p * 100)}%`;
+import { percent, points } from './format';
 
 export function DecisionCard({ decision, analysis, onEdit }: { decision: Decision; analysis: Analysis; onEdit: (what: 'options' | 'numbers') => void }) {
   const action = (id: string) => decision.actions.find((a) => a.id === id)!.name;
@@ -46,7 +44,7 @@ export function DecisionCard({ decision, analysis, onEdit }: { decision: Decisio
         <p>Knowing the true cause for certain would add {points(analysis.perfectInformation)} on average. No test can be worth more.</p>
         <h3>How sure is this?</h3>
         <ul>
-          {analysis.priorSwitches.map((s) => (
+          {(pair ? analysis.priorSwitches.slice(0, 1) : analysis.priorSwitches).map((s) => (
             <li key={s.hypothesisId}>“{action(s.toActionId)}” takes the lead if “{explanation(s.hypothesisId)}” is {percent(s.at)} likely instead of {percent(decision.hypotheses.find((h) => h.id === s.hypothesisId)!.prior)}.</li>
           ))}
           {analysis.fragile.length === 0

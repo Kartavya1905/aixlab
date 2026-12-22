@@ -1,7 +1,9 @@
 // Application service: use cases with injected adapters, so they are testable without Forge.
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { analyse } from './engine/analysis';
-import { proposal as proposalSchema, SCHEMA, type Decision, type Proposal } from './domain/types';
+import { basisOf, compare } from './engine/experiment';
+import { experimentDesign, proposal as proposalSchema, SCHEMA, type Decision, type Experiment, type ExperimentDesign, type Proposal } from './domain/types';
 import { gather, type ContextSource, type Evidence, type IssueContext } from './context/types';
 import { ValidationError, type Repository } from './store/repository';
 
@@ -23,12 +25,19 @@ async function requireEdit(deps: Deps, issueId: string) {
   if (!(await deps.canEdit(issueId))) throw new AccessError('You need permission to edit this work item');
 }
 
+/** Everything still on the table, oldest first so the list does not jump around. */
+async function openExperiments(deps: Deps, decision: Decision): Promise<Experiment[]> {
+  return (await deps.repo.list('experiment', decision.id)).filter((e) => e.status !== 'rejected').sort((a, b) => a.id.localeCompare(b.id));
+}
+
 export async function loadPanel(deps: Deps, issueId: string) {
   const issue = await deps.readIssue(issueId);
   const decision = await deps.repo.decisionForIssue(issueId, deps.now());
+  const experiments = decision ? await openExperiments(deps, decision) : [];
   const history = decision ? await deps.repo.list('audit', decision.id, 10) : [];
   return {
     issue: { key: issue.key, summary: issue.summary }, decision, analysis: decision && analyse(decision),
+    experiments, advice: decision && compare(decision, experiments),
     history: history.map(({ id, action, at }) => ({ id, action, at })), // no account ids sent to the browser
   };
 }
@@ -68,6 +77,10 @@ export async function describeForModel(deps: Deps, issueRef: string) {
   return {
     workItem: { key: issue.key, summary: issue.summary, description: details[self] ?? '' },
     currentObjective: decision?.objective?.statement ?? null,
+    confirmedByTeam: decision?.confirmed
+      ? { options: decision.actions.map((a) => a.name), explanations: decision.hypotheses.map((h) => ({ statement: h.statement, prediction: h.prediction, observable: h.observable })) }
+      : null,
+    testsAlreadyListed: decision ? (await openExperiments(deps, decision)).map((e) => e.design.name) : [],
     evidence: evidence.map((e: Evidence) => ({ id: e.id, title: e.title, why: e.provenance.map((p) => p.label).join(', '), text: details[e.id] ?? '' })),
     sourcesNotRead: status.filter((s) => s.problem).map((s) => `${s.source}: ${s.problem}`),
   };
@@ -75,16 +88,22 @@ export async function describeForModel(deps: Deps, issueRef: string) {
 
 export type SaveResult = { saved: true; workItem: string } | { saved: false; problems: string[] };
 
-/** Accepts a model's suggestion only if it fits the schema and every citation is evidence this user can really open. */
-export async function saveProposal(deps: Deps, issueRef: string, raw: string): Promise<SaveResult> {
+function readModelJson<T>(raw: string, schema: z.ZodType<T>): { ok: true; data: T } | { ok: false; problems: string[] } {
   let json: unknown;
   try {
     json = JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
   } catch {
-    return { saved: false, problems: ['proposal is not valid JSON'] };
+    return { ok: false, problems: ['not valid JSON'] };
   }
-  const parsed = proposalSchema.safeParse(json);
-  if (!parsed.success) return { saved: false, problems: parsed.error.issues.slice(0, 10).map((i) => `${i.path.join('.') || 'proposal'}: ${i.message}`) };
+  const parsed = schema.safeParse(json);
+  return parsed.success ? { ok: true, data: parsed.data }
+    : { ok: false, problems: parsed.error.issues.slice(0, 10).map((i) => `${i.path.join('.') || 'value'}: ${i.message}`) };
+}
+
+/** Accepts a model's suggestion only if it fits the schema and every citation is evidence this user can really open. */
+export async function saveProposal(deps: Deps, issueRef: string, raw: string): Promise<SaveResult> {
+  const parsed = readModelJson(raw, proposalSchema);
+  if (!parsed.ok) return { saved: false, problems: parsed.problems };
 
   const issue = await deps.readIssue(issueRef);
   const real = new Set((await gather(issue, deps.sources)).evidence.map((e) => e.id));
@@ -156,3 +175,72 @@ export async function setEstimates(deps: Deps, issueId: string, input: EstimateI
   await deps.repo.apply({ id: input.requestId, actor: deps.actor, action: 'estimated', at: record.updatedAt, decisionId: current.id }, [{ entity: 'decision', record }]);
   return (await deps.repo.decisionForIssue(issueId, deps.now()))!;
 }
+
+// ---- Experiments ----
+const MAX_EXPERIMENTS = 8;
+
+async function confirmedDecision(deps: Deps, issueId: string): Promise<Decision> {
+  const decision = await deps.repo.decisionForIssue(issueId, deps.now());
+  if (!decision?.confirmed) throw new ValidationError('Confirm the options first');
+  return decision;
+}
+
+async function addDesigns(deps: Deps, decision: Decision, designs: ExperimentDesign[], suggestedBy: Experiment['suggestedBy'], requestId: string) {
+  const at = deps.now().toISOString();
+  await deps.repo.apply({ id: requestId, actor: deps.actor, action: suggestedBy === 'rovo' ? 'tests-suggested' : 'test-added', at, decisionId: decision.id },
+    designs.map((design, i) => ({
+      entity: 'experiment' as const,
+      record: { schema: SCHEMA, id: `${decision.id}:${at.replace(/\D/g, '')}-${i}-${requestId.slice(0, 8)}`, version: 0, decisionId: decision.id, design, suggestedBy, estimate: null, status: 'proposed' as const, result: null, updatedAt: at },
+    })));
+}
+
+export async function saveDesigns(deps: Deps, issueRef: string, raw: string): Promise<SaveResult> {
+  const parsed = readModelJson(raw, z.array(experimentDesign).min(1).max(4));
+  if (!parsed.ok) return { saved: false, problems: parsed.problems };
+  const issue = await deps.readIssue(issueRef);
+  await requireEdit(deps, issue.id);
+  const decision = await deps.repo.decisionForIssue(issue.id, deps.now());
+  if (!decision?.confirmed) return { saved: false, problems: ['The team has not confirmed the options and explanations yet. Ask them to do that in the AIxLab panel first.'] };
+  const listed = await openExperiments(deps, decision);
+  const isNew = (d: ExperimentDesign) => !listed.some((e) => e.design.name.toLowerCase() === d.name.toLowerCase());
+  const fresh = parsed.data.filter(isNew);
+  if (!fresh.length) return { saved: false, problems: ['These tests are already listed'] };
+  if (listed.length + fresh.length > MAX_EXPERIMENTS) return { saved: false, problems: [`Only ${MAX_EXPERIMENTS} tests can be compared at once`] };
+  await addDesigns(deps, decision, fresh, 'rovo', randomUUID());
+  return { saved: true, workItem: issue.key };
+}
+
+export async function addExperiment(deps: Deps, issueId: string, input: { requestId: string; design: ExperimentDesign }) {
+  await deps.readIssue(issueId);
+  await requireEdit(deps, issueId);
+  const decision = await confirmedDecision(deps, issueId);
+  if ((await openExperiments(deps, decision)).length >= MAX_EXPERIMENTS) throw new ValidationError('Too many tests');
+  await addDesigns(deps, decision, [input.design], 'team', input.requestId);
+}
+
+async function changeExperiment(deps: Deps, issueId: string, target: { requestId: string; experimentId: string; version: number }, action: string,
+  change: (e: Experiment, d: Decision) => Partial<Experiment>) {
+  await deps.readIssue(issueId);
+  await requireEdit(deps, issueId);
+  const decision = await confirmedDecision(deps, issueId);
+  const experiment = await deps.repo.get('experiment', target.experimentId);
+  // The id comes from the browser, so make sure it belongs to the work item this person is allowed to edit.
+  if (experiment?.decisionId !== decision.id || experiment.status !== 'proposed') throw new ValidationError('That test cannot be changed');
+  const at = deps.now().toISOString();
+  await deps.repo.apply({ id: target.requestId, actor: deps.actor, action, at, decisionId: decision.id },
+    [{ entity: 'experiment', record: { ...experiment, ...change(experiment, decision), version: target.version, updatedAt: at } }]);
+}
+
+/** chanceOfYes is in percent, as typed by the team. */
+export interface TestEstimateInput { requestId: string; experimentId: string; version: number; chanceOfYes: Record<string, number>; cost: number; delayCost: number; downside: number }
+
+export const estimateExperiment = (deps: Deps, issueId: string, input: TestEstimateInput) =>
+  changeExperiment(deps, issueId, input, 'test-estimated', (_, decision) => ({
+    estimate: {
+      chanceOfYes: Object.fromEntries(decision.hypotheses.map((h) => [h.id, (input.chanceOfYes[h.id] ?? NaN) / 100])),
+      cost: input.cost, delayCost: input.delayCost, downside: input.downside, basis: basisOf(decision),
+    },
+  }));
+
+export const removeExperiment = (deps: Deps, issueId: string, input: { requestId: string; experimentId: string; version: number }) =>
+  changeExperiment(deps, issueId, input, 'test-removed', () => ({ status: 'rejected' }));

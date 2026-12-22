@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 /** Current stored data format. Raise it together with a step in store/migrations.ts. */
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 
 const id = z.string().regex(/^[A-Za-z0-9:_-]{1,120}$/);
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -69,11 +69,23 @@ export const experimentResult = z.object({
   outcomeId: id.nullable(), // null = inconclusive
   source: inputSource, synthetic: z.boolean(), note: z.string().max(2000), recordedAt: timestamp,
 });
+export const EXPERIMENT_KINDS = ['controlled', 'interview', 'messaging', 'operational', 'observational'] as const;
+/** The design of a test. It has no numbers, so a language model may suggest one. */
+export const experimentDesign = z.strictObject({
+  kind: z.enum(EXPERIMENT_KINDS), name: text(200), method: text(1000), audience: text(300), measure: text(300),
+  /** The result that would count as "yes", fixed before the test starts. */
+  yesResult: text(300),
+});
+/** The team's estimates. chanceOfYes[hypothesisId] = P(yes result | that explanation is true). Costs use the decision's points. */
+export const experimentEstimate = z.object({
+  chanceOfYes: z.record(id, probability),
+  cost: z.number().min(0).max(100), delayCost: z.number().min(0).max(100), downside: z.number().min(0).max(100),
+  /** Fingerprint of the explanations these numbers were given for. */
+  basis: z.string().max(64),
+});
 export const experiment = z.object({
-  ...record, decisionId: id, name: text(200),
-  /** likelihood[hypothesisId] = P(this outcome | hypothesis). */
-  outcomes: z.array(z.object({ id, likelihood: z.record(id, probability) })).min(2).max(10).refine(uniqueIds, 'Outcome ids must be unique'),
-  cost: z.number().min(0), delayCost: z.number().min(0), downside: z.number().min(0),
+  ...record, decisionId: id, design: experimentDesign, suggestedBy: z.enum(['rovo', 'team']),
+  estimate: experimentEstimate.nullable(),
   status: z.enum(['proposed', 'approved', 'rejected', 'running', 'finished']),
   result: experimentResult.nullable(), updatedAt: timestamp,
 });
@@ -102,6 +114,7 @@ export type Action = z.infer<typeof action>;
 export type Objective = z.infer<typeof objective>;
 export type Decision = z.infer<typeof decision>;
 export type Experiment = z.infer<typeof experiment>;
+export type ExperimentDesign = z.infer<typeof experimentDesign>;
 export type Applicability = z.infer<typeof applicability>;
 export type Finding = z.infer<typeof finding>;
 export type AgentTask = z.infer<typeof agentTask>;

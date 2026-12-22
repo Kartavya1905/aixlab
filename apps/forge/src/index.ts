@@ -5,7 +5,8 @@ import { confluenceSource } from './context/confluence';
 import { readDetails } from './context/details';
 import { graphSource } from './context/graph';
 import { canEditIssue, jiraSource, readIssue } from './context/jira';
-import { AccessError, confirmDecision, describeForModel, loadContext, loadPanel, saveProposal, setEstimates, startDecision, type Deps } from './service';
+import { experimentDesign } from './domain/types';
+import { AccessError, addExperiment, confirmDecision, describeForModel, estimateExperiment, loadContext, loadPanel, removeExperiment, saveDesigns, saveProposal, setEstimates, startDecision, type Deps } from './service';
 import { ConflictError } from './store/backend';
 import { forgeBackend } from './store/forge';
 import { Repository, ValidationError } from './store/repository';
@@ -61,10 +62,15 @@ register('setEstimates', z.object({
   requestId: z.uuid(), version: z.number().int().min(1), priors: numbers, utilities: z.record(z.string().max(120), numbers),
 }), setEstimates);
 
+const target = { requestId: z.uuid(), experimentId: z.string().max(120), version: z.number().int().min(1) };
+register('addExperiment', z.object({ requestId: z.uuid(), design: experimentDesign }), addExperiment);
+register('estimateExperiment', z.object({ ...target, chanceOfYes: numbers, cost: z.number(), delayCost: z.number(), downside: z.number() }), estimateExperiment);
+register('removeExperiment', z.object(target), removeExperiment);
+
 export const handler = resolver.getDefinitions();
 
 // ---- Rovo agent actions ----
-interface ActionPayload { issueKey?: unknown; proposal?: unknown; context?: { cloudId?: string; jira?: { url?: string; issueKey?: unknown } } }
+interface ActionPayload { issueKey?: unknown; proposal?: unknown; tests?: unknown; context?: { cloudId?: string; jira?: { url?: string; issueKey?: unknown } } }
 interface ActionContext { principal?: { accountId?: string }; accountId?: string; cloudId?: string; siteUrl?: string }
 
 /** The key comes from a language model, so it only selects an item; Jira still decides what this user may see. */
@@ -85,3 +91,5 @@ async function action<T>(name: string, payload: ActionPayload, context: ActionCo
 export const readDecision = (payload: ActionPayload, context: ActionContext) => action('readDecision', payload, context, describeForModel);
 export const suggestDecision = (payload: ActionPayload, context: ActionContext) =>
   action('suggestDecision', payload, context, (deps, key) => saveProposal(deps, key, String(payload.proposal ?? '')));
+export const suggestTests = (payload: ActionPayload, context: ActionContext) =>
+  action('suggestTests', payload, context, (deps, key) => saveDesigns(deps, key, String(payload.tests ?? '')));
