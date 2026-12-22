@@ -44,3 +44,11 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Live on TD-2: the Milestone 1 draft migrated, an objective saved, and a stale save from a second tab was rejected (`CONDITIONAL_CHECK_FAILED` in the log). Evidence: `docs/evidence/m2/`.
 - 17 tests pass: restart, simultaneous start, retry, stale edit, invalid data, all-or-nothing writes, access, migration.
 - Not tested live: a user without edit permission, and a second site. The `installation`, `experiment`, `finding` and `agent-task` entities are defined but nothing writes them yet.
+
+## Milestone 3: IN PROGRESS (code complete, not deployed)
+- Confluence and Teamwork Graph sources, live per-viewer evidence, merged provenance, schema migration 1 to 2. 25 tests, types and build pass.
+- Evidence titles are no longer stored, so a viewer cannot learn the name of an item they may not open.
+- `shareable()` strips graph-only evidence; the remote agent (Milestone 8) must use it.
+- BLOCKED on owner approval of four new read scopes: `search:confluence`, `read:page:confluence`, `read:graph:issue:jira`, `read:graph:goal:atlassian`, plus connecting the app to Confluence.
+- After approval: `forge deploy -e development --approve MAJOR_VERSION_RULE`, upgrade the Jira install, install on Confluence, then verify live.
+- Unknown until then: whether the graph returns this site's links. Browser-session queries came back empty even for old linked items.

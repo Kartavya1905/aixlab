@@ -6,7 +6,7 @@ import { assessReuse } from '../src/engine/finding';
 import { advance } from '../src/agent/coordinator';
 
 const decision: Decision = {
-  schema: 1, version: 1, unknowns: [], id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' }, confirmed: true, evidence: [], createdAt: '', updatedAt: '',
+  schema: 2, version: 1, unknowns: [], id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' }, confirmed: true, evidence: [], createdAt: '', updatedAt: '',
   hypotheses: [
     { id: 'H1', statement: '', prior: 0.6, priorSource: 'assumed' },
     { id: 'H2', statement: '', prior: 0.4, priorSource: 'assumed' },
@@ -55,7 +55,7 @@ describe('value of information', () => {
 
 describe('finding reuse', () => {
   const context = { population: 'New users', mechanism: 'Onboarding complexity', metric: 'Activation' };
-  const finding: Finding = { schema: 1, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
+  const finding: Finding = { schema: 2, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
   const now = new Date('2026-12-22');
   it('labels by compatibility', () => {
     expect(assessReuse(finding, context, now).label).toBe('Likely reusable');

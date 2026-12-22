@@ -1,5 +1,5 @@
 // Application service: use cases with injected adapters, so they are testable without Forge.
-import type { Decision } from './domain/types';
+import { SCHEMA, type Decision } from './domain/types';
 import { gather, type ContextSource, type IssueContext } from './context/types';
 import type { Repository } from './store/repository';
 
@@ -29,23 +29,27 @@ export async function loadPanel(deps: Deps, issueId: string) {
   };
 }
 
+/** Evidence is gathered fresh for each viewer, so everyone sees only what they are allowed to see. */
+export async function loadContext(deps: Deps, issueId: string) {
+  return gather(await deps.readIssue(issueId), deps.sources);
+}
+
 /** Creates the draft once; asking again returns the same decision. */
-export async function startDecision(deps: Deps, issueId: string) {
+export async function startDecision(deps: Deps, issueId: string): Promise<Decision> {
   const issue = await deps.readIssue(issueId);
   await requireEdit(deps, issueId);
-  const { evidence, unavailable } = await gather(issue, deps.sources);
   const existing = await deps.repo.decisionForIssue(issueId, deps.now());
-  if (existing) return { decision: existing, unavailable };
+  if (existing) return existing;
   const at = deps.now().toISOString();
   const id = `issue-${issue.id}`;
   await deps.repo.apply({ id: 'start', actor: deps.actor, action: 'started', at, decisionId: id }, [{
     entity: 'decision',
     record: {
-      schema: 1, id, version: 0, issueId: issue.id, issueKey: issue.key, question: issue.summary, objective: null,
-      confirmed: false, actions: [], hypotheses: [], unknowns: [], evidence, createdAt: at, updatedAt: at,
+      schema: SCHEMA, id, version: 0, issueId: issue.id, issueKey: issue.key, question: issue.summary, objective: null,
+      confirmed: false, actions: [], hypotheses: [], unknowns: [], evidence: [], createdAt: at, updatedAt: at,
     },
   }]);
-  return { decision: (await deps.repo.decisionForIssue(issueId, deps.now()))!, unavailable };
+  return (await deps.repo.decisionForIssue(issueId, deps.now()))!;
 }
 
 /** `version` is the one the user was looking at, so nobody silently overwrites a colleague. */

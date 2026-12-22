@@ -1,4 +1,6 @@
 // Data migrations, applied lazily when an old record is read. Each step upgrades exactly one version.
+import { SCHEMA } from '../domain/types';
+
 type Raw = Record<string, unknown>;
 
 const steps: Record<number, (old: Raw) => Raw> = {
@@ -8,13 +10,17 @@ const steps: Record<number, (old: Raw) => Raw> = {
     objective: typeof old.objective === 'string' ? { statement: old.objective, utilityUnit: 'points' } : null,
     confirmed: false,
   }),
+  // 1 -> 2: evidence titles and links are no longer stored, only references.
+  1: (old) => ({
+    ...old, schema: 2,
+    ...(Array.isArray(old.evidence) && { evidence: (old.evidence as { id: string }[]).map(({ id }) => ({ id })) }),
+  }),
 };
-export const CURRENT_SCHEMA = 1;
 
 export function migrate(raw: unknown): Raw {
   if (typeof raw !== 'object' || raw === null) throw new Error('Stored record is not an object');
   let value = raw as Raw;
-  for (let v = Number(value.schema ?? 0); v !== CURRENT_SCHEMA; v = Number(value.schema)) {
+  for (let v = Number(value.schema ?? 0); v !== SCHEMA; v = Number(value.schema)) {
     const step = steps[v];
     if (!step) throw new Error(`No migration from schema ${v}`); // includes data written by a newer app
     value = step(value);

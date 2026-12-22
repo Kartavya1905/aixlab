@@ -50,7 +50,7 @@ export class Repository {
   }
 
   private row(change: Change): Write {
-    const record = this.parse(change.entity, { ...change.record, version: change.record.version + 1 });
+    const record = this.parse(change.entity, { ...change.record, schema: model.SCHEMA, version: change.record.version + 1 });
     const [group, sort] = (index[change.entity] as (r: unknown) => [string, string])(record);
     const row: Row = { version: record.version, group, sort, data: record };
     return { entity: change.entity, key: record.id, row, expect: change.record.version || null };
@@ -64,7 +64,7 @@ export class Repository {
     const auditId = `${request.decisionId}:${request.id}`;
     const writes = [...changes.map((c) => this.row(c)), this.row({
       entity: 'audit',
-      record: { schema: 1, id: auditId, version: 0, decisionId: request.decisionId, requestId: request.id, actor: request.actor, action: request.action, at: request.at },
+      record: { schema: model.SCHEMA, id: auditId, version: 0, decisionId: request.decisionId, requestId: request.id, actor: request.actor, action: request.action, at: request.at },
     })];
     try {
       await this.backend.commit(writes);

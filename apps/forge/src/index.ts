@@ -1,8 +1,10 @@
 // Forge entry point: thin handlers only. Issue and user ids come from Forge context, never from the browser payload.
 import Resolver from '@forge/resolver';
 import { z } from 'zod';
+import { confluenceSource } from './context/confluence';
+import { graphSource } from './context/graph';
 import { canEditIssue, jiraSource, readIssue } from './context/jira';
-import { AccessError, loadPanel, setObjective, startDecision, type Deps } from './service';
+import { AccessError, loadContext, loadPanel, setObjective, startDecision, type Deps } from './service';
 import { ConflictError } from './store/backend';
 import { forgeBackend } from './store/forge';
 import { Repository, ValidationError } from './store/repository';
@@ -20,9 +22,10 @@ function register<P, T>(name: string, input: z.ZodType<P>, run: (deps: Deps, iss
     if (!issueId || !context.accountId) return { ok: false, error: 'Open AIxLab from a Jira work item while signed in.' };
     const parsed = input.safeParse(payload);
     if (!parsed.success) return { ok: false, error: 'That request was not valid.' };
+    const siteUrl = context.siteUrl ?? '';
     const deps: Deps = {
-      repo, sources: [jiraSource], actor: context.accountId, now: () => new Date(),
-      readIssue: (id) => readIssue(id, context.siteUrl ?? ''), canEdit: canEditIssue,
+      repo, sources: [jiraSource(siteUrl), confluenceSource(siteUrl), graphSource(context.cloudId ?? '')], actor: context.accountId, now: () => new Date(),
+      readIssue: (id) => readIssue(id, siteUrl), canEdit: canEditIssue,
     };
     try {
       return { ok: true, data: await run(deps, String(issueId), parsed.data) };
@@ -37,6 +40,7 @@ function register<P, T>(name: string, input: z.ZodType<P>, run: (deps: Deps, iss
 }
 
 register('loadPanel', nothing, loadPanel);
+register('loadContext', nothing, loadContext);
 register('startDecision', nothing, startDecision);
 register('setObjective', objectiveInput, setObjective);
 

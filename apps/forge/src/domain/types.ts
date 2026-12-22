@@ -2,6 +2,9 @@
 // Schemas validate every write and every read; the TypeScript types are derived from them.
 import { z } from 'zod';
 
+/** Current stored data format. Raise it together with a step in store/migrations.ts. */
+export const SCHEMA = 2;
+
 const id = z.string().regex(/^[A-Za-z0-9:_-]{1,120}$/);
 const text = (max: number) => z.string().trim().min(1).max(max);
 const probability = z.number().min(0).max(1);
@@ -12,9 +15,8 @@ const sumsToOne = (values: number[]) => Math.abs(values.reduce((a, b) => a + b, 
 /** Where a number came from. Shown to users so guesses never look like measurements. */
 export const inputSource = z.enum(['assumed', 'elicited', 'estimated', 'measured']);
 
-export const evidence = z.object({
-  id, source: z.enum(['jira', 'confluence', 'graph']), title: text(500), url: z.url({ protocol: /^https$/ }),
-});
+/** A pointer to evidence. Titles stay out of storage; each viewer loads them with their own permissions. */
+export const evidenceRef = z.object({ id: z.string().min(1).max(300) });
 /** A competing explanation. */
 export const hypothesis = z.object({ id, statement: text(500), prior: probability, priorSource: inputSource });
 /** Something the team could do, with its utility if each hypothesis is true. */
@@ -25,7 +27,7 @@ export const consequentialUnknown = z.object({
   id, question: text(500), hypothesisIds: z.array(id).min(2), status: z.enum(['open', 'resolved']),
 });
 
-const record = { schema: z.literal(1), id, version: z.number().int().min(1) };
+const record = { schema: z.literal(SCHEMA), id, version: z.number().int().min(1) };
 
 export const decision = z.object({
   ...record, issueId: id, issueKey: text(50), question: text(500),
@@ -34,7 +36,7 @@ export const decision = z.object({
   actions: z.array(action).max(10).refine(uniqueIds, 'Action ids must be unique'),
   hypotheses: z.array(hypothesis).max(5).refine(uniqueIds, 'Hypothesis ids must be unique'),
   unknowns: z.array(consequentialUnknown).max(10),
-  evidence: z.array(evidence).max(100),
+  evidence: z.array(evidenceRef).max(100),
   createdAt: timestamp, updatedAt: timestamp,
 }).superRefine((d, ctx) => {
   const known = new Set(d.hypotheses.map((h) => h.id));
@@ -76,7 +78,6 @@ export const audit = z.object({
 /** Per-installation metadata. Forge already separates installations; this records the data format. */
 export const installation = z.object({ ...record, createdAt: timestamp });
 
-export type Evidence = z.infer<typeof evidence>;
 export type Hypothesis = z.infer<typeof hypothesis>;
 export type Action = z.infer<typeof action>;
 export type Objective = z.infer<typeof objective>;

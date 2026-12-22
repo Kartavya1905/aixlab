@@ -1,5 +1,8 @@
 app:
   id: ari:cloud:ecosystem::app/ed88260e-efd1-49be-9c8c-72747f74b035
+  compatibility:
+    jira: { required: true }
+    confluence: { required: false } # without it, AIxLab still works from Jira
   runtime:
     name: nodejs24.x
     memoryMB: 256
@@ -41,4 +44,8 @@ resources:
 permissions:
   scopes:
     - read:jira-work # read the open work item and its links, as the current user
+    - search:confluence # find pages with similar wording, as the current user
+    - read:page:confluence # titles of pages linked to the work item
+    - read:graph:issue:jira # Teamwork Graph: related work items
+    - read:graph:goal:atlassian # Teamwork Graph: goals the work contributes to
     - storage:app # keep decisions in Forge-hosted storage

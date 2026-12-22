@@ -25,3 +25,6 @@ input { box-sizing: border-box; width: 100%; font: inherit; color: inherit; padd
 input:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: -1px; }
 summary { cursor: pointer; min-height: 24px; color: var(--ds-text-subtle, #505258); }
 .error { color: var(--ds-text-danger, #ae2e24); }
+.evidence { list-style: none; padding: 0; }
+.evidence li { padding: 4px 0; }
+.evidence span { display: block; font-size: 12px; line-height: 16px; }

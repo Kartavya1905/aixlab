@@ -1,11 +1,11 @@
 import { invoke, router } from '@forge/bridge';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import type { Evidence, SourceStatus } from '../../src/context/types';
 import type { Decision } from '../../src/domain/types';
 
 type Reply<T> = { ok: true; data: T } | { ok: false; error: string; conflict?: boolean };
 interface PanelData { issue: { key: string; summary: string }; decision: Decision | null; history: HistoryItem[] }
 interface HistoryItem { id: string; action: string; at: string }
-interface Unavailable { source: string; reason: string }
 
 class ReplyError extends Error {
   constructor(message: string, readonly conflict: boolean) { super(message); }
@@ -58,9 +58,43 @@ function ObjectiveForm({ decision, onSaved, onConflict }: { decision: Decision; 
   );
 }
 
+const SOURCE_NAMES = { jira: 'Jira', confluence: 'Confluence', graph: 'Teamwork Graph' } as const;
+
+function ConnectedWork() {
+  const [context, setContext] = useState<{ evidence: Evidence[]; status: SourceStatus[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => {
+    setError(null);
+    call<{ evidence: Evidence[]; status: SourceStatus[] }>('loadContext').then(setContext, (e: Error) => setError(e.message));
+  }, []);
+  useEffect(load, [load]);
+
+  if (error) return <p className="error" role="alert">{error} <button type="button" className="link" onClick={load}>Try again</button></p>;
+  if (!context) return <p className="muted" role="status">Looking through Jira, Confluence and Teamwork Graph…</p>;
+  const problems = context.status.filter((s) => s.problem);
+  const quiet = context.status.filter((s) => !s.problem && s.count === 0);
+  return (
+    <>
+      {context.evidence.length === 0
+        ? <p className="muted">Nothing related found. Linking a work item or page gives AIxLab something to reason from.</p>
+        : (
+          <ul className="evidence">
+            {context.evidence.map((e) => (
+              <li key={e.id}>
+                <button type="button" className="link" onClick={() => void router.open(e.url)}>{e.title}</button>
+                <span className="muted">{e.provenance.map((p) => `${p.label} (${SOURCE_NAMES[p.source]})`).join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      {quiet.length > 0 && <p className="muted">Nothing found in {quiet.map((s) => SOURCE_NAMES[s.source]).join(' or ')}.</p>}
+      {problems.map((s) => <p key={s.source} className="muted">{SOURCE_NAMES[s.source]}: {s.problem}.</p>)}
+    </>
+  );
+}
+
 export function Panel() {
   const [data, setData] = useState<PanelData | null>(null);
-  const [unavailable, setUnavailable] = useState<Unavailable[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -76,8 +110,7 @@ export function Panel() {
     setBusy(true);
     setError(null);
     try {
-      const result = await call<{ decision: Decision; unavailable: Unavailable[] }>('startDecision');
-      setUnavailable(result.unavailable);
+      await call('startDecision');
       await refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -116,16 +149,7 @@ export function Panel() {
       <ObjectiveForm decision={decision} onSaved={refresh} onConflict={refresh} />
       <section>
         <h3>Connected work</h3>
-        {decision.evidence.length === 0
-          ? <p className="muted">No linked work found. Link related work items to give AIxLab something to reason from.</p>
-          : (
-            <ul>
-              {decision.evidence.map((e) => (
-                <li key={e.id}><button type="button" className="link" onClick={() => void router.open(e.url)}>{e.title}</button></li>
-              ))}
-            </ul>
-          )}
-        {unavailable.map((u) => <p key={u.source} className="muted">Could not read {u.source}: {u.reason}</p>)}
+        <ConnectedWork />
       </section>
       <p className="muted">No recommendation yet: the objective and possible actions have not been confirmed.</p>
       <details>
