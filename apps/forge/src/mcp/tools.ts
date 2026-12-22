@@ -6,6 +6,7 @@ import { allFindings, visible } from '../learning';
 import { loadPanel, UserError, type Deps } from '../service';
 
 const NUMBERS = 'Probabilities and scores are the team\'s own estimates, not measurements. AIxLab did not invent them.';
+const about = (experiments: Experiment[]) => experiments.some((e) => e.result?.synthetic) ? `${NUMBERS} Warning: made-up results from a trial run are included, so do not use this for a real decision.` : NUMBERS;
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
 /** Data from AIxLab only. An item the person cannot open fails in loadPanel, with the same words as one that does not exist. */
@@ -27,7 +28,7 @@ export async function getDecision(deps: Deps, issueKey: string) {
     explanations: decision.hypotheses.map((h) => ({ statement: h.statement, probability: analysis ? round(h.prior) : null, basis: h.priorSource })),
     bestOptionToday: analysis ? option(decision, analysis.bestActionId) : null,
     tests: experiments.map((e) => ({ name: e.design.name, status: e.status, jiraWork: e.work.map((w) => w.key), result: describeResult(e) })),
-    about: NUMBERS,
+    about: about(experiments),
   };
 }
 const describeResult = ({ result: r }: Experiment) => r && {
@@ -35,18 +36,18 @@ const describeResult = ({ result: r }: Experiment) => r && {
 };
 
 export async function findConsequentialUnknown(deps: Deps, issueKey: string) {
-  const { issue, decision, analysis } = await load(deps, issueKey);
+  const { issue, decision, analysis, experiments } = await load(deps, issueKey);
   if (!analysis) return { workItem: issue.key, ...needsNumbers };
   const best = option(decision, analysis.bestActionId);
   const [top] = analysis.unknowns;
-  if (!top) return { workItem: issue.key, ready: true, bestOptionToday: best, consequentialUnknown: null, advice: `Act now: ${plain(best)}. No answer to an open question would change the choice.`, about: NUMBERS };
+  if (!top) return { workItem: issue.key, ready: true, bestOptionToday: best, consequentialUnknown: null, advice: `Act now: ${plain(best)}. No answer to an open question would change the choice.`, about: about(experiments) };
   return {
     workItem: issue.key, ready: true, bestOptionToday: best,
     consequentialUnknown: {
       question: `Is this the real cause: “${plain(explanation(decision, top.hypothesisId))}”?`,
       chanceTheAnswerChangesTheChoice: round(top.changeProbability), pointsGainedByKnowing: round(top.value),
     },
-    advice: `A test is worth running only if it costs less than ${round(analysis.perfectInformation)} points.`, about: NUMBERS,
+    advice: `A test is worth running only if it costs less than ${round(analysis.perfectInformation)} points.`, about: about(experiments),
   };
 }
 
@@ -57,11 +58,11 @@ export async function compareExperiments(deps: Deps, issueKey: string) {
   return {
     workItem: issue.key, ready: true, bestOptionToday: option(decision, analysis.bestActionId),
     advice: analysis.unknowns.length === 0 || advice?.kind === 'act-now' ? 'Act now. Further experimentation is not worth the cost.'
-      : advice?.experimentId ? `Run “${plain(name(advice.experimentId))}” first.` : 'No test has estimates yet, so none can be compared.',
+      : advice?.experimentId ? `Run “${plain(name(advice.experimentId))}” first.` : experiments.some((e) => e.status === 'proposed') ? 'No listed test has estimates yet, so none can be compared.' : 'No test is listed. Add one in the AIxLab panel to compare it.',
     ranked: (advice?.ranked ?? []).map((r) => ({ test: name(r.experimentId), pointsGained: round(r.evsi), cost: round(r.evsi - r.netValue), netPoints: round(r.netValue) })),
     ifRecommendedTestIsRun: (advice?.plan ?? []).map((p) => ({ result: p.outcomeId, probability: round(p.probability), thenChoose: option(decision, p.actionId) })),
     withoutEstimates: experiments.filter((e) => e.status === 'proposed' && !advice?.ranked.some((r) => r.experimentId === e.id)).map((e) => e.design.name),
-    about: NUMBERS,
+    about: about(experiments),
   };
 }
 

@@ -37,7 +37,11 @@ const authProvider = {
   clientInformation: () => info, saveClientInformation: (v) => { info = v; },
   tokens: () => tokens, saveTokens: (v) => { tokens = v; },
   saveCodeVerifier: (v) => { verifier = v; }, codeVerifier: () => verifier,
-  redirectToAuthorization: (url) => console.log(`Open in Chrome: ${url}`),
+  redirectToAuthorization: (url) => {
+    // The library asks for everything the server offers, including writing. These tools only read.
+    url.searchParams.set('scope', 'read:me read:account offline_access read:jira-work');
+    console.log(`Open in Chrome: ${url}`);
+  },
 };
 const connect = async () => {
   const client = new Client({ name: 'aixlab-mcp-check', version: '1.0.0' });

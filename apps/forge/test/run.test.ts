@@ -164,6 +164,8 @@ describe('MCP tools', () => {
     await approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 });
     await submitResult(deps, '1', { requestId: 'r', experimentId, version: 4, outcome: 'no', note: '', synthetic: true });
     expect((await getReusableFinding(deps, query)).findings).toMatchObject([{ workItem: 'X-1', evidence: 'contradicted', madeUpData: true, label: 'Needs lightweight validation' }]);
+    expect((await getDecision(deps, '1')).about).toContain('made-up results');
+    expect(await compareExperiments(deps, '1')).toMatchObject({ advice: expect.stringContaining('No test is listed') });
     const stranger: Deps = { ...deps, readIssue: async () => { throw new AccessError('no'); } };
     expect((await getReusableFinding(stranger, query)).findings).toEqual([]);
     for (const tool of [getDecision, findConsequentialUnknown, compareExperiments]) await expect(tool(stranger, '1')).rejects.toThrow(AccessError);
