@@ -14,7 +14,7 @@ export function prompt({ model, tests }: World): string {
     ...model.actions.map((a) => `- ${a.id}: ${model.hypotheses.map((h) => `${Math.round(a.utility[h.id]!)} if ${h.id}`).join(', ')}`), '',
     'Tests, their cost in points, and the chance of a "yes" result:',
     ...tests.map((t) => `- ${t.id}: costs ${t.cost}; yes ${model.hypotheses.map((h) => `${pct(t.outcomes[0]!.likelihood[h.id]!)} if ${h.id}`).join(', ')}`), '',
-    'Decide the best plan. "test" is a test id, or "none" to act now. "now" is the option to choose if no test is run. "yes" and "no" are the options to choose after each test result.',
+    'Decide the best plan. "test" is a test id, or "none" to act now. "now" is the option to choose if no test is run. "yes" and "no" are the options to choose after each test result. Keep "reasoning" under 150 words.',
   ].join('\n');
 }
 
@@ -23,7 +23,7 @@ export async function ask(w: World): Promise<Plan | null> {
   const response = await fetch(URL, {
     method: 'POST',
     body: JSON.stringify({
-      model: MODEL, stream: false, messages: [{ role: 'user', content: prompt(w) }], options: { temperature: 0, seed: 1, num_predict: 700 },
+      model: MODEL, stream: false, messages: [{ role: 'user', content: prompt(w) }], options: { temperature: 0, seed: 1, num_predict: 3000, num_ctx: 4096 },
       format: {
         type: 'object', required: ['reasoning', 'test', 'now', 'yes', 'no'],
         properties: { reasoning: { type: 'string' }, test: { type: 'string', enum: ['none', ...w.tests.map((t) => t.id)] }, now: option, yes: option, no: option },
@@ -31,8 +31,10 @@ export async function ask(w: World): Promise<Plan | null> {
     }),
   });
   if (!response.ok) throw new Error(`Ollama returned ${response.status}`);
+  const reply = await response.json();
+  if (reply.done_reason !== 'stop') console.error(`answer ended early: ${reply.done_reason}, ${reply.eval_count} tokens`);
   try {
-    const { test, now, yes, no } = JSON.parse((await response.json()).message.content);
+    const { test, now, yes, no } = JSON.parse(reply.message.content);
     return { testId: test === 'none' ? null : test, now, yes, no };
   } catch {
     return null; // cut off or malformed

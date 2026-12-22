@@ -1,0 +1,489 @@
+{
+ "model": "qwen2.5:7b",
+ "answers": [
+  [
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t3",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t1",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": "t1",
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t1",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t3",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": "t3",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a2",
+    "no": "a3"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a3",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t1",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a3"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a3",
+    "yes": "a3",
+    "no": "a2"
+   },
+   {
+    "testId": "t3",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a3",
+    "yes": "a3",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a3",
+    "yes": "a3",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a1",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a2",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   }
+  ],
+  [
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": "t1",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t1",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a3"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": "t1",
+    "now": "a1",
+    "yes": "a3",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a3",
+    "yes": "a1",
+    "no": "a3"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a3",
+    "yes": "a3",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t1",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a3",
+    "yes": "a3",
+    "no": "a3"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": null,
+    "now": "a2",
+    "yes": "a2",
+    "no": "a2"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a2"
+   },
+   {
+    "testId": "t2",
+    "now": "a2",
+    "yes": "a2",
+    "no": "a1"
+   },
+   {
+    "testId": "t3",
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   },
+   {
+    "testId": null,
+    "now": "a1",
+    "yes": "a1",
+    "no": "a1"
+   }
+  ]
+ ]
+}

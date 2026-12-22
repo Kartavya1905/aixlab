@@ -104,3 +104,12 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 
 - Four read-only tools are in version 4.5.0. The MCP address answers and refuses callers who are not signed in (401).
 - Waiting for the owner's approval to switch on "Expose tools to MCP-compatible apps" for the demo site and to approve the client's sign-in. Then run `node scripts/mcp-check.mjs TD-4`.
+
+## Milestone 12 - evaluation: COMPLETE
+
+- Benchmark of 6,000 synthetic runs plus 80 real answers from a free local language model, with ablations and 95% ranges. Results and their limits: `docs/TEST_RESULTS.md`.
+
+## Milestone 13 - deployment: WAITING FOR OWNER APPROVAL
+
+- Ready: Vercel bundle for the agent service (`apps/remote-agent/vercel/`), judge guide (`submission/installation-guide.md`).
+- Needs approval: Vercel deployment, Forge production version, installation link.
