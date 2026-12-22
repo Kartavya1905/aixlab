@@ -1,0 +1,9 @@
+node_modules/
+.cache/
+.tools/
+logs/
+dist/
+build/
+.env*
+*.log
+reference/explore-forge-remote-agent/
