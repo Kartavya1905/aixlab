@@ -5,7 +5,7 @@ import { bestAction, priorBeliefs, update, valueExperiment, type Candidate } fro
 
 function decision(priors: number[], utilities: number[][]): Decision {
   return {
-    schema: 4, version: 1, id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' },
+    schema: 5, version: 1, id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' },
     confirmed: true, proposal: null, unknowns: [], evidence: [], createdAt: '', updatedAt: '',
     hypotheses: priors.map((prior, i) => ({ id: `h${i}`, statement: `H${i}`, prediction: 'p', observable: '', assumptions: [], supporting: [], conflicting: [], prior, priorSource: 'elicited' })),
     actions: utilities.map((row, i) => ({ id: `a${i}`, name: `A${i}`, utility: Object.fromEntries(row.map((u, j) => [`h${j}`, u])) })),

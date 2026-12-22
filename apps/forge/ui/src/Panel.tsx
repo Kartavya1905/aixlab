@@ -7,12 +7,15 @@ import { DecisionEditor } from './DecisionEditor';
 import { Experiments } from './Experiments';
 import { EstimateForm } from './EstimateForm';
 import { ForkIllustration } from './Illustration';
+import { LearningCard } from './LearningCard';
 import { Tabs } from './Tabs';
 
 const HISTORY_LABELS: Record<string, string> = {
   started: 'Decision started', migrated: 'Moved to the new storage format', 'objective-set': 'Objective saved',
   suggested: 'Rovo made a suggestion', confirmed: 'Objective, options and explanations confirmed', estimated: 'Team estimates saved',
   'tests-suggested': 'Rovo suggested tests', 'test-added': 'Test added', 'test-estimated': 'Test estimates saved', 'test-removed': 'Test removed',
+  'test-approved': 'Test approved', 'work-created': 'Jira work created', 'work-incomplete': 'Some Jira work could not be created', 'result-recorded': 'Result recorded',
+  'agent-assigned': 'AIxLab agent assigned', 'agent-message': 'Reply sent to the agent', 'agent-finished': 'Agent finished', 'agent-cancelled': 'Agent stopped',
 };
 const POLL_MS = 5000;
 const POLL_LIMIT = 36; // three minutes
@@ -159,9 +162,9 @@ export function Panel() {
         {
           key: 'experiment', label: 'Experiment',
           content: <Experiments decision={decision} analysis={analysis} experiments={experiments} advice={advice} refresh={refresh}
-            waiting={waiting} askRovo={() => void askRovo('Suggest ways to find out which explanation is right')} />,
+            waiting={waiting} askRovo={() => void askRovo('Suggest ways to find out which explanation is right')} onLearned={() => setView('learning')} />,
         },
-        { key: 'learning', label: 'Learning', content: <p className="muted">Nothing learned yet. The result of a test will appear here.</p> },
+        { key: 'learning', label: 'Learning', content: <LearningCard experiments={experiments} /> },
       ]} />
     </main>
   );

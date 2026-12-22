@@ -1,21 +1,27 @@
 // Forge entry point: thin handlers only. User ids come from Forge context, never from a payload.
+import api, { assumeTrustedRoute } from '@forge/api';
 import Resolver from '@forge/resolver';
 import { confluenceSource } from './context/confluence';
 import { readDetails } from './context/details';
 import { graphSource } from './context/graph';
+import type { JiraFetch } from './context/http';
 import { canEditIssue, jiraSource, readIssue } from './context/jira';
+import { jiraWork } from './context/jira-work';
 import { explain, handlers } from './handlers';
 import { describeForModel, saveDesigns, saveProposal, type Deps } from './service';
 import { forgeBackend } from './store/forge';
 import { Repository } from './store/repository';
 
 const repo = new Repository(forgeBackend);
+// Every path is built by context/http's `path`, which encodes the values put into it.
+const jira: JiraFetch = (url, init) => api.asUser().requestJira(assumeTrustedRoute(url), { ...init, headers: { Accept: 'application/json', ...(init ? { 'Content-Type': 'application/json' } : {}) } });
 
 function dependencies(actor: string, cloudId: string, siteUrl: string): Deps {
   return {
-    repo, actor, now: () => new Date(), readDetails, canEdit: canEditIssue,
-    sources: [jiraSource(siteUrl), confluenceSource(siteUrl), graphSource(cloudId)],
-    readIssue: (id) => readIssue(id, siteUrl),
+    repo, actor, now: () => new Date(), readDetails, work: jiraWork(jira),
+    canEdit: (id) => canEditIssue(jira, id),
+    sources: [jiraSource(jira, siteUrl), confluenceSource(siteUrl), graphSource(cloudId)],
+    readIssue: (id) => readIssue(jira, id, siteUrl),
   };
 }
 

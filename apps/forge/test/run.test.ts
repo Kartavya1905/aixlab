@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+import { cancelTask, getTask, receive, TaskNotFound } from '../src/agent/tasks';
+import type { NewWork } from '../src/context/jira-work';
+import { approveExperiment, submitResult } from '../src/run';
+import { AccessError, addExperiment, confirmDecision, estimateExperiment, loadPanel, setEstimates, startDecision, type Deps } from '../src/service';
+import { memoryBackend } from '../src/store/memory';
+import { Repository } from '../src/store/repository';
+
+const design = { kind: 'controlled' as const, name: 'Shorter setup', method: 'Show half of new users fewer steps', audience: 'New users', measure: 'Share who finish', yesResult: 'More finish' };
+const claim = (statement: string) => ({ statement, prediction: 'p', observable: 'o', assumptions: [], supporting: [], conflicting: [] });
+
+function setup(over: Partial<Deps> = {}) {
+  const items: (NewWork & { key: string })[] = [];
+  const comments: string[] = [];
+  const links: string[][] = [];
+  const clock = { now: Date.parse('2026-12-22T00:00:00Z') };
+  const deps: Deps = {
+    repo: new Repository(memoryBackend()), actor: 'user-1', now: () => new Date(clock.now), canEdit: async () => true, readDetails: async () => ({}), sources: [],
+    readIssue: async (id) => ({ id, key: `X-${id}`, summary: `Question ${id}`, evidence: [] }),
+    work: {
+      find: async (label) => items.filter((i) => i.label === label).map(({ key, summary }) => ({ key, summary })),
+      create: async (item) => { const key = `X-${items.length + 10}`; items.push({ ...item, key }); return key; },
+      link: async (a, b) => { links.push([a, b]); }, comment: async (key, text) => { comments.push(`${key} ${text}`); },
+    }, ...over,
+  };
+  return { deps, items, comments, links, clock };
+}
+/** The worked example: 60/40 beliefs, a test with 80%/30% and total cost 7. */
+async function ready(over: Partial<Deps> = {}, cost = 5) {
+  const made = setup(over);
+  const { deps } = made;
+  await startDecision(deps, '1');
+  await confirmDecision(deps, '1', { requestId: 'c', version: 1, objective: 'o', actions: ['Simplify', 'Rewrite'], hypotheses: [claim('Too long'), claim('Unclear')] });
+  await setEstimates(deps, '1', { requestId: 'e', version: 2, priors: { h1: 60, h2: 40 }, utilities: { a1: { h1: 100, h2: 20 }, a2: { h1: 30, h2: 90 } } });
+  await addExperiment(deps, '1', { requestId: 'n', design });
+  const experimentId = (await loadPanel(deps, '1')).experiments[0]!.id;
+  await estimateExperiment(deps, '1', { requestId: 't', experimentId, version: 1, chanceOfYes: { h1: 80, h2: 30 }, cost, delayCost: 1, downside: 1 });
+  return { ...made, experimentId };
+}
+const only = async (deps: Deps) => (await loadPanel(deps, '1')).experiments[0]!;
+
+describe('running a test', () => {
+  it('approval creates the six kinds of work once, linked to the decision', async () => {
+    const { deps, items, links, experimentId } = await ready();
+    const target = { requestId: 'go', experimentId, version: 2 };
+    await approveExperiment(deps, '1', target);
+    await approveExperiment(deps, '1', target);
+    expect((await only(deps)).work.map((w) => w.role)).toEqual(['Experiment', 'Treatment', 'Comparison group', 'Measurement', 'Review', 'Outcome reporting']);
+    expect(items).toHaveLength(6);
+    expect(items.slice(1).every((i) => i.parent === items[0]!.key && i.project === 'X')).toBe(true);
+    expect(links).toEqual([['X-1', items[0]!.key]]);
+    expect(items[0]!.description.join(' ')).toContain('If no, the best choice is: Rewrite');
+  });
+  it('two people approving together create one set', async () => {
+    const { deps, items, experimentId } = await ready();
+    const both = await Promise.allSettled(['a', 'b'].map((requestId) => approveExperiment(deps, '1', { requestId, experimentId, version: 2 })));
+    expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(items).toHaveLength(6);
+  });
+  it('continues after a partial failure without duplicates', async () => {
+    const { deps, items, experimentId } = await ready();
+    const { create } = deps.work;
+    deps.work.create = async (i) => { if (i.summary.startsWith('Review')) throw new Error('Jira 500'); return create(i); };
+    await expect(approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 })).rejects.toThrow(/did not create 1/);
+    expect(await only(deps)).toMatchObject({ status: 'approved', version: 4 });
+    deps.work.create = create;
+    await approveExperiment(deps, '1', { requestId: 'go2', experimentId, version: 4 });
+    expect((await only(deps)).status).toBe('running');
+    expect(items.map((i) => i.summary).sort()).toHaveLength(6);
+    expect(new Set(items.map((i) => i.summary)).size).toBe(6);
+  });
+  it('waits before taking over an attempt that may still be running', async () => {
+    const { deps, clock, items, experimentId } = await ready();
+    const { find } = deps.work;
+    deps.work.find = async () => { throw new Error('timeout'); };
+    await expect(approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 })).rejects.toThrow('timeout');
+    deps.work.find = find;
+    await expect(approveExperiment(deps, '1', { requestId: 'go2', experimentId, version: 3 })).rejects.toThrow(/still being created/);
+    clock.now += 61_000;
+    await approveExperiment(deps, '1', { requestId: 'go3', experimentId, version: 3 });
+    expect(items).toHaveLength(6);
+  });
+  it('a "no" result updates beliefs by Bayes and changes the choice, once', async () => {
+    const { deps, comments, experimentId } = await ready();
+    await approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 });
+    const result = { requestId: 'r', experimentId, version: (await only(deps)).version, outcome: 'no' as const, note: '', synthetic: true };
+    await submitResult(deps, '1', result);
+    const { decision, analysis, experiments } = await loadPanel(deps, '1');
+    expect(decision!.hypotheses[0]).toMatchObject({ priorSource: 'estimated' });
+    expect(decision!.hypotheses[0]!.prior).toBeCloseTo(0.12 / 0.4, 9); // 0.6*0.2 / (0.6*0.2 + 0.4*0.7)
+    expect(analysis!.bestActionId).toBe('a2');
+    expect(experiments[0]!.result).toMatchObject({ outcomeId: 'no', synthetic: true, choiceBefore: 'Simplify', choiceAfter: 'Rewrite' });
+    expect(comments).toEqual([expect.stringMatching(/^X-10 \[Synthetic test data\].*Rewrite/)]);
+    await expect(submitResult(deps, '1', { ...result, requestId: 'again' })).rejects.toThrow(/not running/);
+  });
+  it('an inconclusive result changes no belief', async () => {
+    const { deps, experimentId } = await ready();
+    await approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 });
+    await submitResult(deps, '1', { requestId: 'r', experimentId, version: 4, outcome: 'inconclusive', note: 'too few people', synthetic: true });
+    const { decision, experiments } = await loadPanel(deps, '1');
+    expect(decision!.hypotheses.map((h) => h.prior)).toEqual([0.6, 0.4]);
+    expect(experiments[0]).toMatchObject({ status: 'finished', result: { outcomeId: null, choiceAfter: 'Simplify' } });
+  });
+  it('explanations cannot change under a running test', async () => {
+    const { deps, experimentId } = await ready();
+    await approveExperiment(deps, '1', { requestId: 'go', experimentId, version: 2 });
+    await expect(confirmDecision(deps, '1', { requestId: 'c2', version: 3, objective: 'o', actions: ['A', 'B'], hypotheses: [claim('x'), claim('y')] })).rejects.toThrow(/test is running/);
+  });
+});
+
+describe('assigned agent', () => {
+  const assign = { messageId: 'm0', taskId: null, contextId: null, issueId: '1', text: 'You have been assigned' };
+  const say = (taskId: string, messageId: string, text: string) => ({ messageId, taskId, contextId: null, issueId: null, text });
+
+  it('runs assign, approve, report and finish, surviving a restart at every step', async () => {
+    const { deps, items } = await ready();
+    const restart = (): Deps => ({ ...deps }); // nothing is kept in memory between calls
+    const task = await receive(restart(), assign);
+    expect(task).toMatchObject({ state: 'input-required', text: expect.stringContaining('Shorter setup') });
+    expect(await receive(restart(), say(task.id, 'm1', 'approve'))).toMatchObject({ state: 'input-required', text: expect.stringContaining('Waiting for the result') });
+    expect(items).toHaveLength(6);
+    const end = await receive(restart(), say(task.id, 'm2', 'no (synthetic)'));
+    expect(end).toMatchObject({ state: 'completed', text: expect.stringContaining('changed the choice') });
+    expect(await getTask(restart(), task.id)).toEqual({ ...end, updatedAt: expect.any(String) });
+  });
+  it('a message delivered twice acts once, even when "yes" would also answer the next question', async () => {
+    const { deps } = await ready();
+    const { id } = await receive(deps, assign);
+    expect((await receive(deps, assign)).id).toBe(id);
+    await receive(deps, say(id, 'm1', 'yes'));
+    const again = await receive(deps, say(id, 'm1', 'yes'));
+    expect(again.text).toContain('Waiting for the result');
+    expect((await only(deps)).status).toBe('running');
+  });
+  it('sees what people did in the panel without being told', async () => {
+    const { deps, experimentId } = await ready();
+    const { id } = await receive(deps, assign);
+    await approveExperiment(deps, '1', { requestId: 'panel', experimentId, version: 2 });
+    expect((await getTask(deps, id)).text).toContain('Waiting for the result');
+  });
+  it('asks again when a reply is unclear, and changes nothing', async () => {
+    const { deps, items } = await ready();
+    const { id } = await receive(deps, assign);
+    expect((await receive(deps, say(id, 'm1', 'sounds good but wait'))).text).toMatch(/^I did not understand/);
+    expect(items).toHaveLength(0);
+  });
+  it('recommends acting when tests cost too much, and finishes', async () => {
+    const { deps } = await ready({}, 60);
+    expect(await receive(deps, assign)).toMatchObject({ state: 'completed', text: expect.stringContaining('Act now: Simplify') });
+  });
+  it('can be cancelled for good without touching the decision, then assigned again', async () => {
+    const { deps } = await ready();
+    const { id } = await receive(deps, assign);
+    expect((await cancelTask(deps, id)).state).toBe('canceled');
+    const next = await receive(deps, say(id, 'm1', 'approve'));
+    expect(next.id).not.toBe(id);
+    expect((await getTask(deps, id)).state).toBe('canceled');
+    expect((await only(deps)).status).toBe('proposed');
+  });
+  it('declining starts nothing', async () => {
+    const { deps, items } = await ready();
+    const { id } = await receive(deps, assign);
+    expect(await receive(deps, say(id, 'm1', 'decline'))).toMatchObject({ state: 'completed', text: expect.stringContaining('Best choice today: Simplify') });
+    expect(items).toHaveLength(0);
+  });
+  it('hides tasks from people who cannot see the work item', async () => {
+    const { deps } = await ready();
+    const { id } = await receive(deps, assign);
+    const stranger: Deps = { ...deps, actor: 'user-2', readIssue: async () => { throw new AccessError('no'); } };
+    await expect(getTask(stranger, id)).rejects.toThrow(TaskNotFound);
+    await expect(cancelTask(stranger, id)).rejects.toThrow(TaskNotFound);
+    await expect(getTask(deps, 'task-nope')).rejects.toThrow(TaskNotFound);
+  });
+  it('someone who may only view gets an explanation, and nothing is created', async () => {
+    const { deps, items } = await ready();
+    const { id } = await receive(deps, assign);
+    expect((await receive({ ...deps, canEdit: async () => false }, say(id, 'm1', 'approve'))).text).toMatch(/permission to edit/);
+    expect(items).toHaveLength(0);
+  });
+});

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 /** Current stored data format. Raise it together with a step in store/migrations.ts. */
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 
 const id = z.string().regex(/^[A-Za-z0-9:_-]{1,120}$/);
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -67,7 +67,10 @@ export const decision = z.object({
 
 export const experimentResult = z.object({
   outcomeId: id.nullable(), // null = inconclusive
-  source: inputSource, synthetic: z.boolean(), note: z.string().max(2000), recordedAt: timestamp,
+  synthetic: z.boolean(), note: z.string().max(2000), recordedAt: timestamp,
+  /** What the result changed, in words, so it stays readable after the options are edited. */
+  beliefs: z.array(z.object({ statement: text(500), before: probability, after: probability })).max(5),
+  choiceBefore: text(200), choiceAfter: text(200),
 });
 export const EXPERIMENT_KINDS = ['controlled', 'interview', 'messaging', 'operational', 'observational'] as const;
 /** The design of a test. It has no numbers, so a language model may suggest one. */
@@ -87,6 +90,8 @@ export const experiment = z.object({
   ...record, decisionId: id, design: experimentDesign, suggestedBy: z.enum(['rovo', 'team']),
   estimate: experimentEstimate.nullable(),
   status: z.enum(['proposed', 'approved', 'rejected', 'running', 'finished']),
+  /** Jira work items created when the team approved the test. */
+  work: z.array(z.object({ role: text(60), key: text(50) })).max(10),
   result: experimentResult.nullable(), updatedAt: timestamp,
 });
 
@@ -97,9 +102,15 @@ export const finding = z.object({
   context: applicability, observedAt: timestamp, synthetic: z.boolean(),
 });
 
-export const TASK_STATES = ['context-requested', 'awaiting-objective', 'evaluating', 'awaiting-approval',
-  'running', 'updating', 'completed', 'cancelled'] as const;
-export const agentTask = z.object({ ...record, decisionId: id, state: z.enum(TASK_STATES), updatedAt: timestamp });
+/** One conversation with the assigned agent. Its state is worked out from the decision, never stored, so it cannot go stale. */
+export const agentTask = z.object({
+  ...record, decisionId: id, issueId: id, contextId: id, updatedAt: timestamp,
+  cancelled: z.boolean(),
+  /** The last user message acted on. A repeated delivery of it changes nothing. */
+  lastMessageId: id.nullable(),
+  /** The closing message. Once set, the task is finished for good. */
+  final: z.string().max(4000).nullable(),
+});
 
 /** One per accepted request. Its key makes retries harmless: the same request cannot be applied twice. */
 export const audit = z.object({

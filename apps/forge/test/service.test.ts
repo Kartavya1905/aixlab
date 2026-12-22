@@ -6,11 +6,12 @@ import { memoryBackend } from '../src/store/memory';
 import { migrate } from '../src/store/migrations';
 import { Repository, ValidationError } from '../src/store/repository';
 
+const noWork = { find: async () => [], create: async () => 'X-9', link: async () => {}, comment: async () => {} };
 const link = { id: 'jira:2', title: 'X-2: Research', url: 'https://s.atlassian.net/browse/X-2', provenance: [{ source: 'jira' as const, label: 'Linked' }] };
 function setup(over: Partial<Deps> = {}, legacy: Record<string, unknown> = {}) {
   const backend = memoryBackend(legacy);
   const deps: Deps = {
-    repo: new Repository(backend), actor: 'user-1', canEdit: async () => true, readDetails: async (ids) => Object.fromEntries(ids.map((i) => [i, `text of ${i}`])), now: () => new Date('2026-12-22T00:00:00Z'),
+    repo: new Repository(backend), actor: 'user-1', work: noWork, canEdit: async () => true, readDetails: async (ids) => Object.fromEntries(ids.map((i) => [i, `text of ${i}`])), now: () => new Date('2026-12-22T00:00:00Z'),
     readIssue: async (id) => ({ id, key: `X-${id}`, summary: `Question ${id}`, evidence: [link] }),
     sources: [{ name: 'jira', related: async (i) => i.evidence }], ...over,
   };
@@ -176,7 +177,7 @@ describe('validation and access', () => {
     const { deps } = setup();
     const decision = await startDecision(deps, '1');
     const at = decision.updatedAt;
-    const task = { schema: 4 as const, id: 't1', version: 0, decisionId: decision.id, state: 'running' as const, updatedAt: at };
+    const task = { schema: 5 as const, id: 't1', version: 0, decisionId: decision.id, issueId: '1', contextId: 'c', cancelled: false, lastMessageId: null, final: null, updatedAt: at };
     await expect(deps.repo.apply({ id: 'r', actor: 'u', action: 'x', at, decisionId: decision.id },
       [{ entity: 'agent-task', record: task }, { entity: 'decision', record: { ...decision, version: 9 } }])).rejects.toThrow(ConflictError);
     expect(await deps.repo.get('agent-task', 't1')).toBeNull();
@@ -200,7 +201,7 @@ describe('migrations', () => {
     const legacy: Record<string, unknown> = { 1: old };
     const { deps } = setup({}, legacy);
     const [a, b] = await Promise.all([loadPanel(deps, '1'), loadPanel(deps, '1')]);
-    expect(a.decision).toMatchObject({ question: 'Old', schema: 4, version: 1, unknowns: [], proposal: null, evidence: [{ id: 'jira:2' }] });
+    expect(a.decision).toMatchObject({ question: 'Old', schema: 5, version: 1, unknowns: [], proposal: null, evidence: [{ id: 'jira:2' }] });
     expect(b.decision).toEqual(a.decision);
     expect(legacy).toEqual({});
   });

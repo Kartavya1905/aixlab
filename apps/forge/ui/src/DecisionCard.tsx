@@ -13,10 +13,17 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
   const top = analysis.unknowns[0];
   const pair = decision.hypotheses.length === 2;
   const chosen = experiments.find((e) => e.id === advice?.experimentId);
+  const active = experiments.find((e) => e.status === 'approved' || e.status === 'running');
   const actNow = !top || advice?.kind === 'act-now';
 
-  return (
-    <>
+  const card = active ? (
+    <section className="card" aria-label="Recommendation">
+      <p className="label">Waiting for one test</p>
+      <p className="answer">{active.design.name}</p>
+      <p>Until the result is in, the best choice is still “{best}”.</p>
+      <button type="button" className="primary" onClick={onExperiments}>{active.status === 'running' ? 'Record the result' : 'Finish setting it up'}</button>
+    </section>
+  ) : (
       <section className="card" aria-label="Recommendation">
         <p className="label">{actNow ? 'Act now' : chosen ? 'Run one small test first' : 'Best choice with what you know today'}</p>
         <p className="answer">{chosen ? chosen.design.name : best}</p>
@@ -40,7 +47,11 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
           </>
         )}
       </section>
+  );
 
+  return (
+    <>
+      {card}
       <details>
         <summary>Explain the numbers</summary>
         <p className="muted">Every number comes from your team's estimates, not from AI and not from measurements.</p>
@@ -73,7 +84,7 @@ export function DecisionCard({ decision, analysis, advice, experiments, onEdit, 
       </details>
       <div className="actions">
         <button type="button" onClick={() => onEdit('numbers')}>Change estimates</button>
-        <button type="button" onClick={() => onEdit('options')}>Edit options</button>
+        <button type="button" disabled={!!active} onClick={() => onEdit('options')}>Edit options</button>
       </div>
     </>
   );

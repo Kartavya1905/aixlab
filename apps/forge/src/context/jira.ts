@@ -1,6 +1,6 @@
-// Jira adapter. Always calls as the current user, so Jira enforces their permissions.
-import api, { route } from '@forge/api';
+// Jira adapter. `jira` always calls as the current user, so Jira enforces their permissions.
 import { AccessError } from '../service';
+import { path, type JiraFetch } from './http';
 import { keywords, rankByOverlap } from './keywords';
 import type { ContextSource, Evidence, IssueContext } from './types';
 
@@ -11,8 +11,8 @@ const toEvidence = (siteUrl: string, issue: Issue, label: string): Evidence => (
   provenance: [{ source: 'jira', label }],
 });
 
-export async function readIssue(issueId: string, siteUrl: string): Promise<IssueContext> {
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issueId}?fields=summary,issuelinks,parent,subtasks`);
+export async function readIssue(jira: JiraFetch, issueId: string, siteUrl: string): Promise<IssueContext> {
+  const response = await jira(path`/rest/api/3/issue/${issueId}?fields=summary,issuelinks,parent,subtasks`);
   if ([401, 403, 404].includes(response.status)) throw new AccessError('You do not have access to this work item');
   if (!response.ok) throw new Error(`Jira returned ${response.status}`);
   const { id, key, fields } = await response.json();
@@ -27,19 +27,19 @@ export async function readIssue(issueId: string, siteUrl: string): Promise<Issue
   };
 }
 
-export async function canEditIssue(issueId: string): Promise<boolean> {
-  const response = await api.asUser().requestJira(route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=EDIT_ISSUES`);
+export async function canEditIssue(jira: JiraFetch, issueId: string): Promise<boolean> {
+  const response = await jira(path`/rest/api/3/mypermissions?issueId=${issueId}&permissions=EDIT_ISSUES`);
   if (!response.ok) return false;
   return (await response.json()).permissions?.EDIT_ISSUES?.havePermission === true;
 }
 
-export const jiraSource = (siteUrl: string): ContextSource => ({
+export const jiraSource = (jira: JiraFetch, siteUrl: string): ContextSource => ({
   name: 'jira',
   related: async (issue) => {
     const terms = keywords(issue.summary);
     if (terms.length < 2) return issue.evidence;
     const jql = `(${terms.map((t) => `summary ~ "${t}"`).join(' OR ')}) ORDER BY updated DESC`;
-    const response = await api.asUser().requestJira(route`/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary`);
+    const response = await jira(path`/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary`);
     if (!response.ok) throw new Error(`Jira search returned ${response.status}`);
     const found = ((await response.json()).issues ?? []) as Issue[];
     const similar = rankByOverlap(found.filter((i) => i.id !== issue.id), (i) => i.fields.summary, terms, 5);

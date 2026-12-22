@@ -19,6 +19,8 @@ const steps: Record<number, (old: Raw) => Raw> = {
   2: (old) => ({ ...old, schema: 3, ...('confirmed' in old && { proposal: null }) }),
   // 3 -> 4: only the experiment format changed, and none had been stored.
   3: (old) => ({ ...old, schema: 4 }),
+  // 4 -> 5: experiments list the Jira work items created for them.
+  4: (old) => ({ ...old, schema: 5, ...('design' in old ? { work: [] } : {}) }),
 };
 
 export function migrate(raw: unknown): Raw {

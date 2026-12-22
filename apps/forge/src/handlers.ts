@@ -1,7 +1,8 @@
 // Every request the panel can make: validated input in, plain reply out. Forge and the local preview share this.
 import { z } from 'zod';
 import { experimentDesign } from './domain/types';
-import { AccessError, addExperiment, confirmDecision, estimateExperiment, loadContext, loadPanel, removeExperiment, setEstimates, startDecision, type Deps } from './service';
+import { AccessError, addExperiment, confirmDecision, estimateExperiment, loadContext, loadPanel, removeExperiment, setEstimates, startDecision, UserError, type Deps } from './service';
+import { approveExperiment, submitResult } from './run';
 import { ConflictError } from './store/backend';
 import { ValidationError } from './store/repository';
 
@@ -9,7 +10,7 @@ export type Reply = { ok: true; data: unknown } | { ok: false; error: string; co
 type Handler = (deps: Deps, issueId: string, payload: unknown) => Promise<Reply>;
 
 export function explain(name: string, error: unknown): { error: string; conflict?: true } {
-  if (error instanceof AccessError) return { error: error.message };
+  if (error instanceof AccessError || error instanceof UserError) return { error: error.message };
   if (error instanceof ValidationError) return { error: 'Please check what you entered: something is empty, repeated or too long.' };
   if (error instanceof ConflictError) return { conflict: true, error: 'Someone else changed this decision. The latest version is shown now; please try again.' };
   console.error(`${name} failed`, error instanceof Error ? error.message : 'unknown');
@@ -46,5 +47,7 @@ export const handlers: Record<string, Handler> = {
   }), setEstimates),
   addExperiment: handle('addExperiment', z.object({ requestId: z.uuid(), design: experimentDesign }), addExperiment),
   estimateExperiment: handle('estimateExperiment', z.object({ ...target, chanceOfYes: numbers, cost: z.number(), delayCost: z.number(), downside: z.number() }), estimateExperiment),
+  approveExperiment: handle('approveExperiment', z.object(target), approveExperiment),
+  submitResult: handle('submitResult', z.object({ ...target, outcome: z.enum(['yes', 'no', 'inconclusive']), note: z.string().max(2000), synthetic: z.boolean() }), submitResult),
   removeExperiment: handle('removeExperiment', z.object(target), removeExperiment),
 };

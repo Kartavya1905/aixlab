@@ -3,10 +3,13 @@ import { z } from 'zod';
 import { analyse } from './engine/analysis';
 import { basisOf, compare } from './engine/experiment';
 import { experimentDesign, proposal as proposalSchema, SCHEMA, type Decision, type Experiment, type ExperimentDesign, type Proposal } from './domain/types';
+import type { WorkPort } from './context/jira-work';
 import { gather, type ContextSource, type Evidence, type IssueContext } from './context/types';
 import { ValidationError, type Repository } from './store/repository';
 
 export class AccessError extends Error {}
+/** A problem the person can fix; its message is shown to them as it is. */
+export class UserError extends ValidationError {}
 
 export interface Deps {
   repo: Repository;
@@ -15,12 +18,13 @@ export interface Deps {
   /** Text of the work item and its evidence, keyed by evidence id, for the language model to read. */
   readDetails(ids: string[]): Promise<Record<string, string>>;
   canEdit(issueId: string): Promise<boolean>;
+  work: WorkPort;
   sources: ContextSource[];
   actor: string;
   now(): Date;
 }
 
-async function requireEdit(deps: Deps, issueId: string) {
+export async function requireEdit(deps: Deps, issueId: string) {
   if (!(await deps.canEdit(issueId))) throw new AccessError('You need permission to edit this work item');
 }
 
@@ -130,6 +134,9 @@ export async function confirmDecision(deps: Deps, issueId: string, input: Confir
   if (!current) throw new Error('Start a decision first');
   const evidence = [...cited(input.hypotheses)];
   const known = new Set([...current.evidence.map((e) => e.id), ...(current.proposal ? cited(current.proposal.hypotheses) : [])]);
+  if ((await openExperiments(deps, current)).some((e) => e.status === 'approved' || e.status === 'running')) {
+    throw new UserError('A test is running on these explanations. Record its result before changing them.');
+  }
   if (evidence.some((id) => !known.has(id))) throw new ValidationError(`Unknown evidence on ${issue.key}`);
   // Numbers the team already gave survive an edit as long as the wording they were given for is unchanged.
   const same = (a: string, b: string) => a.trim() === b.trim();
@@ -178,7 +185,7 @@ export async function setEstimates(deps: Deps, issueId: string, input: EstimateI
 // ---- Experiments ----
 const MAX_EXPERIMENTS = 8;
 
-async function confirmedDecision(deps: Deps, issueId: string): Promise<Decision> {
+export async function confirmedDecision(deps: Deps, issueId: string): Promise<Decision> {
   const decision = await deps.repo.decisionForIssue(issueId, deps.now());
   if (!decision?.confirmed) throw new ValidationError('Confirm the options first');
   return decision;
@@ -189,7 +196,7 @@ async function addDesigns(deps: Deps, decision: Decision, designs: ExperimentDes
   await deps.repo.apply({ id: requestId, actor: deps.actor, action: suggestedBy === 'rovo' ? 'tests-suggested' : 'test-added', at, decisionId: decision.id },
     designs.map((design, i) => ({
       entity: 'experiment' as const,
-      record: { schema: SCHEMA, id: `${decision.id}:${at.replace(/\D/g, '')}-${i}-${requestId.slice(0, 8)}`, version: 0, decisionId: decision.id, design, suggestedBy, estimate: null, status: 'proposed' as const, result: null, updatedAt: at },
+      record: { schema: SCHEMA, id: `${decision.id}:${at.replace(/\D/g, '')}-${i}-${requestId.slice(0, 8)}`, version: 0, decisionId: decision.id, design, suggestedBy, estimate: null, status: 'proposed' as const, work: [], result: null, updatedAt: at },
     })));
 }
 

@@ -9,7 +9,13 @@ import sample from './sample.json';
 
 const options = new URLSearchParams(location.search); // ?theme=dark &fail=1 &slow=1 &readonly=1
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const created: { key: string; summary: string; label: string }[] = [];
 const deps: Deps = {
+  work: {
+    find: async (label) => created.filter((c) => c.label === label),
+    create: async ({ summary, label }) => { created.push({ key: `DEMO-${created.length + 10}`, summary, label }); return created.at(-1)!.key; },
+    link: async () => {}, comment: async () => {},
+  },
   repo: new Repository(memoryBackend()), actor: 'local-user', now: () => new Date(), canEdit: async () => !options.has('readonly'),
   readDetails: async () => ({}), sources: [{ name: 'jira', related: async (i) => i.evidence }],
   readIssue: async (id) => ({ id, key: 'DEMO-1', summary: sample.summary, evidence: sample.evidence.map((e) => ({ ...e, provenance: [{ source: 'jira' as const, label: 'Linked' }] })) }),

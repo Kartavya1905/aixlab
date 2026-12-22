@@ -57,11 +57,11 @@ describe('search terms', () => {
 describe('adapters', () => {
   it('Jira: hidden items are an access error, similar items are ranked', async () => {
     fake.requestJira.mockResolvedValueOnce(reply({}, 404));
-    await expect(readIssue('1', site)).rejects.toThrow(AccessError);
+    await expect(readIssue(fake.requestJira, '1', site)).rejects.toThrow(AccessError);
     fake.requestJira.mockResolvedValueOnce(reply({ issues: [
       { id: '1', key: 'X-1', fields: { summary: issue.summary } }, { id: '5', key: 'X-5', fields: { summary: 'Onboarding activation survey' } },
       { id: '6', key: 'X-6', fields: { summary: 'Launch party' } }] }));
-    expect((await jiraSource(site).related(issue)).map((e) => e.id)).toEqual(['jira:2', 'jira:5']);
+    expect((await jiraSource(fake.requestJira, site).related(issue)).map((e) => e.id)).toEqual(['jira:2', 'jira:5']);
   });
   it('Confluence: linked pages come first and a hidden page is skipped', async () => {
     fake.requestJira.mockResolvedValueOnce(reply([{ globalId: 'appId=a&pageId=11' }, { object: { url: `${site}/wiki/spaces/A/pages/12/T` } }]));

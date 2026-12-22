@@ -3,11 +3,11 @@ import type { Decision, Experiment, Finding } from '../src/domain/types';
 import { bestAction, priorBeliefs, valueExperiment, type Candidate } from '../src/engine/decision';
 import { basisOf, CAUSAL_LIMITS, compare, recommend } from '../src/engine/experiment';
 import { assessReuse } from '../src/engine/finding';
-import { advance } from '../src/agent/coordinator';
+import { nextStep, parseReply } from '../src/agent/coordinator';
 
 const claim = { statement: 's', prediction: 'p', observable: '', assumptions: [], supporting: [], conflicting: [] };
 const decision: Decision = {
-  schema: 4, version: 1, unknowns: [], proposal: null, id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' }, confirmed: true, evidence: [], createdAt: '', updatedAt: '',
+  schema: 5, version: 1, unknowns: [], proposal: null, id: 'd', issueId: '1', issueKey: 'X-1', question: 'q', objective: { statement: 'o', utilityUnit: 'points' }, confirmed: true, evidence: [], createdAt: '', updatedAt: '',
   hypotheses: [
     { id: 'H1', ...claim, prior: 0.6, priorSource: 'assumed' },
     { id: 'H2', ...claim, prior: 0.4, priorSource: 'assumed' },
@@ -56,7 +56,7 @@ describe('value of information', () => {
 
 describe('comparing tests', () => {
   const test = (id: string, yes: [number, number], cost: number, over: Partial<Experiment> = {}): Experiment => ({
-    schema: 4, id, version: 1, decisionId: 'd', suggestedBy: 'team', status: 'proposed', result: null, updatedAt: '',
+    schema: 5, id, version: 1, decisionId: 'd', suggestedBy: 'team', status: 'proposed', work: [], result: null, updatedAt: '',
     design: { kind: 'interview', name: id, method: 'm', audience: 'a', measure: 'c', yesResult: 'y' },
     estimate: { chanceOfYes: { H1: yes[0], H2: yes[1] }, cost, delayCost: 1, downside: 1, basis: basisOf(decision) }, ...over,
   });
@@ -82,7 +82,7 @@ describe('comparing tests', () => {
 
 describe('finding reuse', () => {
   const context = { population: 'New users', mechanism: 'Onboarding complexity', metric: 'Activation' };
-  const finding: Finding = { schema: 4, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
+  const finding: Finding = { schema: 5, version: 1, synthetic: false, id: 'f', decisionId: 'd', claim: '', outcome: 'supported', context, observedAt: '2026-11-01' };
   const now = new Date('2026-12-22');
   it('labels by compatibility', () => {
     expect(assessReuse(finding, context, now).label).toBe('Likely reusable');
@@ -92,12 +92,19 @@ describe('finding reuse', () => {
   });
 });
 
-describe('workflow', () => {
-  it('runs to completion, cancels, and blocks skipped steps', () => {
-    const path = ['prepared', 'objective-confirmed', 'experiment-recommended', 'approved', 'result-submitted', 'learning-published'] as const;
-    expect(path.reduce((s, e) => advance(s, e), 'context-requested' as ReturnType<typeof advance>)).toBe('completed');
-    expect(advance('running', 'cancel')).toBe('cancelled');
-    expect(() => advance('evaluating', 'approved')).toThrow(/not allowed/);
-    expect(() => advance('completed', 'cancel')).toThrow(/not allowed/);
+describe('agent replies', () => {
+  it('acts only on a plain answer to the question that was asked', () => {
+    expect(parseReply('Approve', 'approve')).toEqual({ kind: 'approve' });
+    expect(parseReply('no', 'approve')).toEqual({ kind: 'decline' });
+    expect(parseReply('Yes. (synthetic)', 'report')).toEqual({ kind: 'result', outcome: 'yes', synthetic: true });
+    for (const unclear of ['yes and no', 'do not approve', 'approve everything and delete the rest', 'maybe', '']) {
+      expect(parseReply(unclear, 'approve')).toBeNull();
+      expect(parseReply(unclear, 'report')).toBeNull();
+    }
+    expect(parseReply('approve', 'set-up')).toBeNull();
+    expect(parseReply('approve', 'report')).toBeNull();
+  });
+  it('asks for set-up before anything else', () => {
+    expect(nextStep({ decision: null, analysis: null, experiments: [], advice: null }).stage).toBe('set-up');
   });
 });

@@ -75,3 +75,7 @@ details { margin-bottom: 8px; }
 .skeleton i:nth-child(2) { height: 96px; }
 .skeleton i:last-child { width: 40%; }
 @media (max-width: 400px) { .percent { align-items: flex-start; } .row { flex-wrap: wrap; } th, td { padding: 8px; } }
+.choice { display: flex; gap: 8px; align-items: center; min-height: 28px; font-weight: 400; margin: 0; }
+.choice input { width: auto; margin: 0; }
+label .muted { font-weight: 400; }
+.lozenge.neutral { color: var(--ds-text-subtle, #505258); background: var(--ds-background-neutral, #0515240f); }

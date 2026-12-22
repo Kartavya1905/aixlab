@@ -3,6 +3,7 @@ import type { Decision, Experiment, ExperimentDesign } from '../../src/domain/ty
 import type { Analysis } from '../../src/engine/analysis';
 import { basisOf, CAUSAL_LIMITS, type Advice } from '../../src/engine/experiment';
 import { percent, points } from './format';
+import { RunningTest } from './RunningTest';
 import { useSave } from './useSave';
 
 const KIND_LABELS: Record<ExperimentDesign['kind'], string> = {
@@ -95,6 +96,8 @@ function AddTest({ refresh, onDone }: { refresh: () => Promise<void>; onDone: ()
 function TestRow({ decision, experiment, value, best, refresh }: Common & { experiment: Experiment; value: Advice['ranked'][number] | undefined; best: boolean }) {
   const [open, setOpen] = useState(false);
   const remove = useSave('removeExperiment', refresh, refresh);
+  const approve = useSave('approveExperiment', refresh, refresh);
+  const target = { experimentId: experiment.id, version: experiment.version };
   const d = experiment.design;
   return (
     <li className="test">
@@ -114,37 +117,42 @@ function TestRow({ decision, experiment, value, best, refresh }: Common & { expe
           : `Not worth it: it would add ${points(value.evsi)} but cost ${points(value.evsi - value.netValue)}.`}</p>
       )}
       {!value && !open && <p className="muted">Needs your estimates before it can be compared.</p>}
-      {remove.error && <p className="error" role="alert">{remove.error}</p>}
+      {(remove.error ?? approve.error) && <p className="error" role="alert">{remove.error ?? approve.error}</p>}
+      {best && !open && <p className="muted">Approving creates one Jira work item for the test and one for each step.</p>}
       {open
         ? <EstimateTest key={experiment.version} decision={decision} experiment={experiment} refresh={refresh} onDone={() => setOpen(false)} />
         : (
           <div className="actions">
+            {best && <button type="button" className="primary" disabled={approve.busy} onClick={() => void approve.save(target)}>{approve.busy ? 'Creating Jira work…' : 'Approve this test'}</button>}
             <button type="button" onClick={() => setOpen(true)}>{value ? 'Change estimates' : 'Add estimates'}</button>
-            <button type="button" disabled={remove.busy} onClick={() => void remove.save({ experimentId: experiment.id, version: experiment.version })}>Remove</button>
+            <button type="button" disabled={remove.busy} onClick={() => void remove.save(target)}>Remove</button>
           </div>
         )}
     </li>
   );
 }
 
-export function Experiments({ decision, analysis, experiments, advice, refresh, waiting, askRovo }: Common & {
-  analysis: Analysis; experiments: Experiment[]; advice: Advice | null; waiting: boolean; askRovo: () => void;
+export function Experiments({ decision, analysis, experiments, advice, refresh, waiting, askRovo, onLearned }: Common & {
+  analysis: Analysis; experiments: Experiment[]; advice: Advice | null; waiting: boolean; askRovo: () => void; onLearned: () => void;
 }) {
   const [adding, setAdding] = useState(false);
+  const active = experiments.find((e) => e.status === 'approved' || e.status === 'running');
+  if (active) return <RunningTest key={active.id} experiment={active} refresh={refresh} onLearned={onLearned} />;
   if (analysis.unknowns.length === 0) return <p>No test is needed. Whatever the answer, your best choice stays the same.</p>;
   // Most valuable first, then the ones still waiting for estimates.
   const rank = new Map(advice?.ranked.map((r, i) => [r.experimentId, i]));
-  const ordered = [...experiments].sort((a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99));
+  const open = experiments.filter((e) => e.status === 'proposed');
+  const ordered = open.sort((a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99));
   return (
     <section>
       <h3>Ways to find out</h3>
-      <p className="muted">{experiments.length === 0 ? 'No tests yet. Small, cheap ones are often enough.' : 'Add your estimates to see which test is worth running, or if none is.'}</p>
+      <p className="muted">{open.length === 0 ? 'No tests yet. Small, cheap ones are often enough.' : 'Add your estimates to see which test is worth running, or if none is.'}</p>
       <ul className="evidence">
         {ordered.map((e) => <TestRow key={e.id} decision={decision} experiment={e} refresh={refresh} best={e.id === advice?.experimentId} value={advice?.ranked.find((r) => r.experimentId === e.id)} />)}
       </ul>
       {adding ? <AddTest refresh={refresh} onDone={() => setAdding(false)} /> : (
         <div className="actions">
-          <button type="button" className={experiments.length ? undefined : 'primary'} onClick={askRovo} disabled={waiting}>{waiting ? 'Waiting for Rovo…' : 'Suggest tests with Rovo'}</button>
+          <button type="button" className={open.length ? undefined : 'primary'} onClick={askRovo} disabled={waiting}>{waiting ? 'Waiting for Rovo…' : 'Suggest tests with Rovo'}</button>
           <button type="button" onClick={() => setAdding(true)}>Add your own</button>
         </div>
       )}
