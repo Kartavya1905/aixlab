@@ -1,11 +1,11 @@
 # Architecture
 
-One Forge app (`apps/forge`), no extra services. Everything runs and stores data on Forge.
+One Forge app (`apps/forge`) holds all data and logic. A small stateless service (`apps/remote-agent`) lets AIxLab be assigned to a work item; it reuses the same code and stores nothing.
 
 ```
-Jira panel (ui/, Custom UI)      Assignable agent (M8)      MCP tools (M11)
-             \                          |                      /
-              index.ts: thin handlers; ids come from Forge context
+Jira panel (ui/, Custom UI)    Assignable agent (remote-agent/)    MCP tools
+             \                          |                          /
+      index.ts (Forge) and handler.ts (remote): thin; ids come from signed context
                                         |
                               service.ts: use cases
         /                 |                    |                  \
@@ -20,14 +20,17 @@ Jira panel (ui/, Custom UI)      Assignable agent (M8)      MCP tools (M11)
 | `engine/analysis` | Best option today, consequential unknowns, sensitivity |
 | `engine/experiment` | Compare tests, or recommend acting now; causal limits |
 | `engine/finding` | Reuse labels with reasons |
-| `agent/coordinator` | Legal workflow transitions |
+| `run` | Approve a test (creates Jira work once), record its result, save the finding |
+| `learning` | Findings from other decisions that this person may see |
+| `agent/coordinator` | What the agent says next, and what a reply means |
+| `agent/tasks` | Agent sessions: start, reply, stop; safe to retry |
 | `context/` | Jira, Confluence and Teamwork Graph evidence, read as the user |
 | `service` | Use cases and access checks |
-| `mcp/tools` | Access-checked reads over the same store |
+| `mcp/tools` | Four read-only tools over the same store and access checks |
 
 ## Decisions
 1. **Engines are pure.** No Forge imports, so the math is reproducible and tested locally.
-2. **One workflow, several front ends.** The panel and the agent drive the same state machine. The panel is the source of truth because Jira shows agent replies one turn late (see PROJECT_STATE.md).
+2. **One workflow, several front ends.** The panel and the agent drive the same state machine. The panel is the source of truth and works without the agent.
 3. **Jira enforces access.** Reads run as the current user before any stored decision is returned.
 4. **Language reasoning goes through Rovo**, never Forge LLM (no free allowance). LLM output is only ever a proposal the user confirms.
 5. **No quantitative recommendation before confirmation.** `recommend()` refuses an unconfirmed decision.
@@ -50,3 +53,15 @@ Each source implements one interface and may fail or time out alone. Only eviden
 Rovo writes words: objective, options, explanations, test designs. The schemas have no place for a number, so an invented one is rejected. People give every number. The engine does all arithmetic. An AI suggestion is stored separately and used only after a person confirms it.
 
 The **consequential unknown** is the question with the highest value under a perfect answer. A question that cannot change the choice has value zero and is never shown.
+
+## Assignable agent (Milestone 8)
+Jira signs every request. The service checks the signature, issuer, audience and expiry before reading anything, then calls Jira **as the person who assigned it** and AIxLab's Forge storage as the app. It keeps no state, so it can restart at any time. A repeated message changes nothing. It logs the method, state and time, never message text. Teamwork Graph data is never sent to it.
+
+## Running a test (Milestone 9)
+Approval first claims the test in storage, then creates the Jira work under one label. If Jira fails halfway, a retry finds what already exists and creates only the rest. A result updates beliefs with Bayes' rule; an inconclusive one changes nothing.
+
+## Reuse (Milestone 10)
+Each result also saves a **finding**: explanation, people, measure, kind of test, date, and whether the data was made up. Another decision finds it by shared wording. The label comes from fixed rules and always says why. A finding is shown only to people who can open the work item it came from.
+
+## MCP (Milestone 11)
+`rovo:mcp` exposes `aixlab_get_decision`, `aixlab_find_consequential_unknown`, `aixlab_compare_experiments` and `aixlab_get_reusable_finding`. All are read-only and run as the signed-in person. An administrator must switch them on for each site.

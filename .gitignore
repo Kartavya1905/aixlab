@@ -7,3 +7,5 @@ build/
 .env*
 *.log
 reference/explore-forge-remote-agent/
+apps/remote-agent/vercel/api/
+.vercel/

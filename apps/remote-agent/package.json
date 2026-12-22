@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "build:vercel": "vite build --ssr src/vercel.ts --outDir vercel/api --emptyOutDir && node -e \"fs.renameSync('vercel/api/vercel.js','vercel/api/index.mjs')\""
   },
   "dependencies": {
     "jose": "^6.1.0",

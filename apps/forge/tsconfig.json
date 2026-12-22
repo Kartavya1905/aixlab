@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM"], "jsx": "react-jsx",
     "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true, "resolveJsonModule": true
   },
-  "include": ["src", "test", "ui/src", "ui/dev"]
+  "include": ["src", "test", "eval", "ui/src", "ui/dev"]
 }

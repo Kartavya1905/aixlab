@@ -5,7 +5,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build ui",
     "test": "vitest run",
-    "preview:local": "vite ui --mode preview --port 5190 --strictPort"
+    "preview:local": "vite ui --mode preview --port 5190 --strictPort",
+    "evaluate": "vite build --logLevel warn --ssr eval/run.ts --outDir ../../logs/eval --emptyOutDir && node ../../logs/eval/run.mjs"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",

@@ -92,3 +92,15 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Live: approval created 5 work items for interviews (TD-7..11) and 6 for a two-version test (TD-12..17), as the approving person, linked to TD-4. A "no" result moved 40/60 to 70/30 and changed the choice; an inconclusive result changed nothing. Both are marked as made-up data in Jira and the panel.
 - Fixed on the way: a browser suggestion dropdown swallowed typed numbers, so it was replaced with a plain hint.
 - Evidence: `docs/evidence/m9/`.
+
+## Milestone 10 - organizational learning: COMPLETE
+
+- Every result saves a finding. TD-5, a separate decision, found TD-4's result and labelled it "Needs lightweight validation", with the reasons and a link. The assigned agent mentioned the same finding.
+- Labels come from fixed rules; no percentages are invented. "Likely reusable" and hiding findings from people without access are covered by automated tests only.
+- AIxLab's own test work items no longer appear as connected work.
+- Evidence: `docs/evidence/m10/`.
+
+## Milestone 11 - MCP: BUILT AND DEPLOYED, LIVE CLIENT CALL PENDING
+
+- Four read-only tools are in version 4.5.0. The MCP address answers and refuses callers who are not signed in (401).
+- Waiting for the owner's approval to switch on "Expose tools to MCP-compatible apps" for the demo site and to approve the client's sign-in. Then run `node scripts/mcp-check.mjs TD-4`.
