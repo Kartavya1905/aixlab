@@ -1,6 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { Decision, Proposal } from '../../src/domain/types';
-import { call, ReplyError, type ContextData } from './api';
+import type { ContextData } from './api';
+import { useSave } from './useSave';
 
 type Explanation = Proposal['hypotheses'][number];
 const blank = (): Explanation => ({ statement: '', prediction: '', observable: '', assumptions: [], supporting: [], conflicting: [] });
@@ -24,30 +25,20 @@ function Cited({ label, ids, context }: { label: string; ids: string[]; context:
   return <p className="muted">{label}: {titles.join('; ')}</p>;
 }
 
+/** Fields hold one line of text; they are textareas only so that long text wraps and stays readable. */
+const oneLine = (value: string) => value.replace(/\s*\n\s*/g, ' ');
+
 export function DecisionEditor({ decision, context, onSaved, onConflict }: {
   decision: Decision; context: ContextData | null; onSaved: () => Promise<void>; onConflict: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState(() => initial(decision));
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const requestId = useRef(crypto.randomUUID()); // one id per intended save, so a retry cannot apply twice
+  const { save, busy, error } = useSave('confirmDecision', onSaved, onConflict);
   const setExplanation = (i: number, change: Partial<Explanation>) =>
     setDraft((d) => ({ ...d, hypotheses: replace(d.hypotheses, i, { ...d.hypotheses[i]!, ...change }) }));
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await call('confirmDecision', { requestId: requestId.current, version: decision.version, ...draft });
-      await onSaved();
-    } catch (e) {
-      setError((e as Error).message);
-      if (e instanceof ReplyError && e.conflict) await onConflict();
-    } finally {
-      requestId.current = crypto.randomUUID();
-      setBusy(false);
-    }
+    void save({ version: decision.version, ...draft });
   };
 
   return (
@@ -55,15 +46,15 @@ export function DecisionEditor({ decision, context, onSaved, onConflict }: {
       {decision.proposal && <p className="suggestion">Suggested by Rovo from the connected work. Change anything that is wrong; nothing is used until you confirm.</p>}
 
       <label htmlFor="objective">What are you trying to achieve?</label>
-      <input id="objective" required maxLength={500} autoComplete="off" value={draft.objective}
-        placeholder="For example: raise activation before launch" onChange={(e) => setDraft({ ...draft, objective: e.target.value })} />
+      <textarea rows={1} id="objective" required maxLength={500} autoComplete="off" value={draft.objective}
+        placeholder="For example: raise activation before launch" onChange={(e) => setDraft({ ...draft, objective: oneLine(e.target.value) })} />
 
       <fieldset>
         <legend>What could you do?</legend>
         {draft.actions.map((name, i) => (
           <div className="row" key={i}>
-            <input aria-label={`Option ${i + 1}`} required maxLength={200} value={name} placeholder={`Option ${i + 1}`}
-              onChange={(e) => setDraft({ ...draft, actions: replace(draft.actions, i, e.target.value) })} />
+            <textarea rows={1} aria-label={`Option ${i + 1}`} required maxLength={200} value={name} placeholder={`Option ${i + 1}`}
+              onChange={(e) => setDraft({ ...draft, actions: replace(draft.actions, i, oneLine(e.target.value)) })} />
             {draft.actions.length > 2 && (
               <button type="button" aria-label={`Remove option ${i + 1}`} onClick={() => setDraft({ ...draft, actions: draft.actions.filter((_, j) => j !== i) })}>Remove</button>
             )}
@@ -77,14 +68,14 @@ export function DecisionEditor({ decision, context, onSaved, onConflict }: {
         {draft.hypotheses.map((h, i) => (
           <div className="explanation" key={i}>
             <div className="row">
-              <input aria-label={`Explanation ${i + 1}`} required maxLength={500} value={h.statement} placeholder={`Explanation ${i + 1}`}
-                onChange={(e) => setExplanation(i, { statement: e.target.value })} />
+              <textarea rows={1} aria-label={`Explanation ${i + 1}`} required maxLength={500} value={h.statement} placeholder={`Explanation ${i + 1}`}
+                onChange={(e) => setExplanation(i, { statement: oneLine(e.target.value) })} />
               {draft.hypotheses.length > 2 && (
                 <button type="button" aria-label={`Remove explanation ${i + 1}`} onClick={() => setDraft({ ...draft, hypotheses: draft.hypotheses.filter((_, j) => j !== i) })}>Remove</button>
               )}
             </div>
             <label className="small" htmlFor={`prediction-${i}`}>If this is true, you would see</label>
-            <input id={`prediction-${i}`} required maxLength={500} value={h.prediction} onChange={(e) => setExplanation(i, { prediction: e.target.value })} />
+            <textarea rows={1} id={`prediction-${i}`} required maxLength={500} value={h.prediction} onChange={(e) => setExplanation(i, { prediction: oneLine(e.target.value) })} />
             {h.observable && <p className="muted">How to check: {h.observable}</p>}
             {h.assumptions.length > 0 && <p className="muted">Assumes: {h.assumptions.join('; ')}</p>}
             <Cited label="Evidence for" ids={h.supporting} context={context} />

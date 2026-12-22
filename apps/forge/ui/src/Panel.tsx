@@ -2,11 +2,13 @@ import { rovo } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import { call, type ContextData, type PanelData } from './api';
 import { ConnectedWork } from './ConnectedWork';
+import { DecisionCard } from './DecisionCard';
 import { DecisionEditor } from './DecisionEditor';
+import { EstimateForm } from './EstimateForm';
 
 const HISTORY_LABELS: Record<string, string> = {
   started: 'Decision started', migrated: 'Moved to the new storage format', 'objective-set': 'Objective saved',
-  suggested: 'Rovo made a suggestion', confirmed: 'Objective, options and explanations confirmed',
+  suggested: 'Rovo made a suggestion', confirmed: 'Objective, options and explanations confirmed', estimated: 'Team estimates saved',
 };
 const POLL_MS = 5000;
 const POLL_LIMIT = 36; // three minutes
@@ -15,7 +17,7 @@ export function Panel() {
   const [data, setData] = useState<PanelData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<'options' | 'numbers' | null>(null);
   const [waiting, setWaiting] = useState(false);
   const [context, setContext] = useState<ContextData | null>(null);
   const [contextError, setContextError] = useState<string | null>(null);
@@ -79,7 +81,8 @@ export function Panel() {
   );
   if (!data) return <main>{problem ?? <p className="muted" role="status">Loading AIxLab…</p>}</main>;
 
-  const { decision, history } = data;
+  const { decision, analysis, history } = data;
+  const saved = async () => { setEditing(null); await refresh(); };
   if (!decision) {
     return (
       <main>
@@ -93,7 +96,7 @@ export function Panel() {
     );
   }
 
-  const review = !decision.confirmed || !!decision.proposal || editing;
+  const review = !decision.confirmed || !!decision.proposal || editing === 'options';
   return (
     <main>
       <h2>{decision.question}</h2>
@@ -107,17 +110,12 @@ export function Panel() {
             </p>
           )}
           <DecisionEditor key={decision.version} decision={decision} context={context} onConflict={refresh}
-            onSaved={async () => { setEditing(false); await refresh(); }} />
+            onSaved={saved} />
         </>
+      ) : analysis && editing !== 'numbers' ? (
+        <DecisionCard decision={decision} analysis={analysis} onEdit={setEditing} />
       ) : (
-        <section>
-          <p>{decision.objective!.statement}</p>
-          <h3>Options</h3>
-          <ul>{decision.actions.map((a) => <li key={a.id}>{a.name}</li>)}</ul>
-          <h3>Possible explanations</h3>
-          <ul>{decision.hypotheses.map((h) => <li key={h.id}>{h.statement}</li>)}</ul>
-          <button type="button" onClick={() => setEditing(true)}>Edit</button>
-        </section>
+        <EstimateForm key={decision.version} decision={decision} onSaved={saved} onConflict={refresh} onEditOptions={() => setEditing('options')} />
       )}
       <section>
         <h3>Connected work</h3>

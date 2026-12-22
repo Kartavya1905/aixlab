@@ -53,3 +53,10 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Goals through the graph: tested with fakes only. The site's "Atlassian Home for Jira Cloud" app is disabled, so no work item can be linked to a goal. PENDING owner decision to enable it. Test goal: GCJQEMPD-34.
 - Test data created (all labelled): TD-4, TD-5, TD-6, Confluence page 3047425 in the M0003 space, goal GCJQEMPD-34.
 - When a graph scope is withheld the API returns fewer rows, not an error, so "Nothing found" can also mean "not granted".
+
+## Milestone 4: COMPLETE
+- Version 3.1.0. Live on TD-4: the Rovo agent read the evidence, suggested an objective, three actions and two competing explanations citing the real Confluence page, and the panel showed it for review. Evidence: `docs/evidence/m4/`.
+- A suggestion is rejected with reasons if it breaks the schema, repeats itself, contains numbers of its own (unknown fields), or cites evidence the user cannot open.
+- Nothing is used until a person confirms. Manual entry works without Rovo.
+- Rovo asks the person to approve the save, so there are two confirmations. That is Rovo's behaviour for UPDATE actions.
+- Not tested live: a rejected suggestion being repaired by the model (covered by unit tests only).

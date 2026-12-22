@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getDecision } from '../src/mcp/tools';
-import { AccessError, confirmDecision, describeForModel, loadPanel, saveProposal, startDecision, type ConfirmInput, type Deps } from '../src/service';
+import { AccessError, confirmDecision, describeForModel, loadPanel, saveProposal, setEstimates, startDecision, type ConfirmInput, type Deps } from '../src/service';
 import { ConflictError } from '../src/store/backend';
 import { memoryBackend } from '../src/store/memory';
 import { migrate } from '../src/store/migrations';
@@ -86,6 +86,39 @@ describe('suggestions', () => {
     const { deps } = setup();
     await startDecision(deps, '1');
     await expect(confirmDecision(deps, '1', { ...confirm('r', 1), hypotheses: [claim('a', ['jira:77']), claim('b')] })).rejects.toThrow(ValidationError);
+  });
+});
+
+describe('estimates', () => {
+  const numbers = { priors: { h1: 60, h2: 40 }, utilities: { a1: { h1: 100, h2: 20 }, a2: { h1: 30, h2: 90 } } };
+  async function ready() {
+    const { deps } = setup();
+    await startDecision(deps, '1');
+    await confirmDecision(deps, '1', confirm('r1', 1));
+    return deps;
+  }
+  it('gives no analysis until the team supplies numbers, then explains the choice', async () => {
+    const deps = await ready();
+    expect((await loadPanel(deps, '1')).analysis).toBeNull();
+    const saved = await setEstimates(deps, '1', { requestId: 'e1', version: 2, ...numbers });
+    expect(saved.hypotheses.map((h) => h.priorSource)).toEqual(['elicited', 'elicited']);
+    expect((await loadPanel(deps, '1')).analysis?.ranking[0]).toEqual({ actionId: 'a1', utility: 68 });
+  });
+  it('rejects percentages that do not add up, missing scores and scores out of range', async () => {
+    const deps = await ready();
+    for (const bad of [{ priors: { h1: 60, h2: 60 } }, { utilities: { a1: numbers.utilities.a1 } }, { utilities: { ...numbers.utilities, a2: { h1: 30, h2: 900 } } }]) {
+      await expect(setEstimates(deps, '1', { requestId: 'bad', version: 2, ...numbers, ...bad } as never)).rejects.toThrow(ValidationError);
+    }
+  });
+  it('keeps numbers for unchanged wording and asks again for the rest', async () => {
+    const deps = await ready();
+    await setEstimates(deps, '1', { requestId: 'e1', version: 2, ...numbers });
+    const swapped = { ...confirm('r2', 3), actions: [suggestion.actions[1]!, suggestion.actions[0]!] };
+    expect((await confirmDecision(deps, '1', swapped)).actions[0]!.utility).toEqual({ h1: 30, h2: 90 });
+    const edited = await confirmDecision(deps, '1', { ...confirm('r3', 4), actions: ['Something new', suggestion.actions[0]!] });
+    expect(edited.actions.map((a) => a.utility)).toEqual([{}, { h1: 100, h2: 20 }]);
+    expect(edited.hypotheses[0]!.prior).toBeCloseTo(0.6);
+    expect((await loadPanel(deps, '1')).analysis).toBeNull();
   });
 });
 

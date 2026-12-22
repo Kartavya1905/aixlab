@@ -35,7 +35,7 @@ export const proposal = z.strictObject({
   })).min(2).max(5).refine((h) => distinct(h.map((x) => x.statement)), 'Hypotheses must differ from each other'),
 });
 /** Something the team could do, with its utility if each hypothesis is true. */
-export const action = z.object({ id, name: text(200), utility: z.record(id, z.number()) });
+export const action = z.object({ id, name: text(200), utility: z.record(id, z.number().min(0).max(100)) });
 export const objective = z.object({ statement: text(500), utilityUnit: text(60) });
 /** An uncertainty that could change which action is preferred. */
 export const consequentialUnknown = z.object({

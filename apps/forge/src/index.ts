@@ -5,7 +5,7 @@ import { confluenceSource } from './context/confluence';
 import { readDetails } from './context/details';
 import { graphSource } from './context/graph';
 import { canEditIssue, jiraSource, readIssue } from './context/jira';
-import { AccessError, confirmDecision, describeForModel, loadContext, loadPanel, saveProposal, startDecision, type Deps } from './service';
+import { AccessError, confirmDecision, describeForModel, loadContext, loadPanel, saveProposal, setEstimates, startDecision, type Deps } from './service';
 import { ConflictError } from './store/backend';
 import { forgeBackend } from './store/forge';
 import { Repository, ValidationError } from './store/repository';
@@ -55,6 +55,11 @@ register('confirmDecision', z.object({
     statement: z.string(), prediction: z.string(), observable: z.string(), assumptions: strings, supporting: strings, conflicting: strings,
   })).min(2).max(5),
 }), confirmDecision);
+
+const numbers = z.record(z.string().max(120), z.number());
+register('setEstimates', z.object({
+  requestId: z.uuid(), version: z.number().int().min(1), priors: numbers, utilities: z.record(z.string().max(120), numbers),
+}), setEstimates);
 
 export const handler = resolver.getDefinitions();
 

@@ -1,5 +1,6 @@
 // Application service: use cases with injected adapters, so they are testable without Forge.
 import { randomUUID } from 'node:crypto';
+import { analyse } from './engine/analysis';
 import { proposal as proposalSchema, SCHEMA, type Decision, type Proposal } from './domain/types';
 import { gather, type ContextSource, type Evidence, type IssueContext } from './context/types';
 import { ValidationError, type Repository } from './store/repository';
@@ -27,7 +28,7 @@ export async function loadPanel(deps: Deps, issueId: string) {
   const decision = await deps.repo.decisionForIssue(issueId, deps.now());
   const history = decision ? await deps.repo.list('audit', decision.id, 10) : [];
   return {
-    issue: { key: issue.key, summary: issue.summary }, decision,
+    issue: { key: issue.key, summary: issue.summary }, decision, analysis: decision && analyse(decision),
     history: history.map(({ id, action, at }) => ({ id, action, at })), // no account ids sent to the browser
   };
 }
@@ -112,17 +113,46 @@ export async function confirmDecision(deps: Deps, issueId: string, input: Confir
   const evidence = [...cited(input.hypotheses)];
   const known = new Set([...current.evidence.map((e) => e.id), ...(current.proposal ? cited(current.proposal.hypotheses) : [])]);
   if (evidence.some((id) => !known.has(id))) throw new ValidationError(`Unknown evidence on ${issue.key}`);
+  // Numbers the team already gave survive an edit as long as the wording they were given for is unchanged.
+  const same = (a: string, b: string) => a.trim() === b.trim();
+  const before = input.hypotheses.map((h) => current.hypotheses.find((old) => same(old.statement, h.statement)));
+  const keepPriors = before.every(Boolean) && before.length === current.hypotheses.length;
+  const keptUtility = (name: string) => {
+    const old = current.actions.find((a) => same(a.name, name));
+    return Object.fromEntries(before.flatMap((h, i) => (old && h && old.utility[h.id] !== undefined ? [[`h${i + 1}`, old.utility[h.id]!]] : [])));
+  };
   const at = deps.now().toISOString();
   await deps.repo.apply({ id: input.requestId, actor: deps.actor, action: 'confirmed', at, decisionId: current.id }, [{
     entity: 'decision',
     record: {
       ...current, version: input.version, updatedAt: at, confirmed: true, proposal: null, unknowns: [],
       objective: { statement: input.objective, utilityUnit: 'points' },
-      actions: input.actions.map((name, i) => ({ id: `a${i + 1}`, name, utility: {} })),
+      actions: input.actions.map((name, i) => ({ id: `a${i + 1}`, name, utility: keptUtility(name) })),
       // No information yet about which explanation is right, so all start equal and are labelled as assumed.
-      hypotheses: input.hypotheses.map((h, i) => ({ ...h, id: `h${i + 1}`, prior: 1 / input.hypotheses.length, priorSource: 'assumed' as const })),
+      hypotheses: input.hypotheses.map((h, i) => ({ ...h, id: `h${i + 1}`, ...(keepPriors
+        ? { prior: before[i]!.prior, priorSource: before[i]!.priorSource }
+        : { prior: 1 / input.hypotheses.length, priorSource: 'assumed' as const }) })),
       evidence: evidence.map((id) => ({ id })),
     },
   }]);
+  return (await deps.repo.decisionForIssue(issueId, deps.now()))!;
+}
+
+/** Percentages for each explanation and 0-100 scores for each option under each explanation, all given by the team. */
+export interface EstimateInput { requestId: string; version: number; priors: Record<string, number>; utilities: Record<string, Record<string, number>> }
+
+export async function setEstimates(deps: Deps, issueId: string, input: EstimateInput): Promise<Decision> {
+  await deps.readIssue(issueId);
+  await requireEdit(deps, issueId);
+  const current = await deps.repo.decisionForIssue(issueId, deps.now());
+  if (!current?.confirmed) throw new ValidationError('Confirm the options first');
+  const total = current.hypotheses.reduce((sum, h) => sum + (input.priors[h.id] ?? NaN), 0);
+  if (!(Math.abs(total - 100) < 0.5)) throw new ValidationError('The percentages must add up to 100');
+  const record = {
+    ...current, version: input.version, updatedAt: deps.now().toISOString(),
+    hypotheses: current.hypotheses.map((h) => ({ ...h, prior: input.priors[h.id]! / total, priorSource: 'elicited' as const })),
+    actions: current.actions.map((a) => ({ ...a, utility: Object.fromEntries(current.hypotheses.map((h) => [h.id, input.utilities[a.id]?.[h.id] ?? NaN])) })),
+  };
+  await deps.repo.apply({ id: input.requestId, actor: deps.actor, action: 'estimated', at: record.updatedAt, decisionId: current.id }, [{ entity: 'decision', record }]);
   return (await deps.repo.decisionForIssue(issueId, deps.now()))!;
 }
