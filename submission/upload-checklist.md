@@ -2,7 +2,7 @@
 
 Deadline: 22 December 2026, 12:00 pm Pacific (3:00 pm Eastern). Uploads can take a while to process, so aim to finish an hour early.
 
-1. [ ] Record the voice with `video/AIxLab_Voiceover_Script.md` while playing the silent video.
+1. [ ] Record the voice with `video/AIxLab_Final_Voiceover_Script_V2.md` while playing the silent video.
 2. [ ] Combine them: `node submission/video/add-voice.mjs path/to/your-recording`. Add no music.
 3. [ ] Upload to YouTube with the title and description in `youtube-metadata.md`, and `demo-assets/thumbnail.png`.
 4. [ ] Set it to **Public**. Check that it plays in a private window.

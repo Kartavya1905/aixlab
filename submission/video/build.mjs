@@ -8,7 +8,7 @@ const [edit, out] = process.argv.slice(2);
 const { segments, fade = 0.4 } = JSON.parse(readFileSync(edit, 'utf8'));
 const dir = 'build/video/parts'; mkdirSync(dir, { recursive: true });
 const FPS = 30, BG = '0x0B1F3F', FONT = 'C\\:/Windows/Fonts/segoeui.ttf', BOLD = 'C\\:/Windows/Fonts/seguisb.ttf';
-let n = 0; const filterVersion = 1;
+let n = 0; const filterVersion = 2;
 /** Text goes through a file, so quotes and colons need no escaping. */
 const draw = (text, { size, y, x = '(w-text_w)/2', color = 'white', font = FONT, from = 0, align = 'C' }) => {
   const file = `${dir}/t${n++}.txt`; writeFileSync(file, text);
@@ -23,7 +23,7 @@ const jobs = segments.map((s, i) => {
   }
   const speed = s.speed ?? 1, length = s.hold ? s.length : (s.to - s.from) / speed;
   const [x, y, w, h] = s.crop; // region of the recording to show, 1920:1000 shaped
-  const filters = [`crop=${w}:${h}:${x}:${y}`, 'scale=1920:984:flags=lanczos:force_original_aspect_ratio=decrease', `pad=1920:1080:${s.side ? 'ow-iw-40' : '(ow-iw)/2'}:0:${BG}`, `setpts=(PTS-STARTPTS)/${speed}`, `fps=${FPS}`,
+  const filters = [`crop=${w}:${h}:${x}:${y}`, s.side ? 'scale=1920:984:flags=lanczos:force_original_aspect_ratio=decrease' : 'scale=1920:984:flags=lanczos:force_original_aspect_ratio=increase,crop=1920:984', `pad=1920:1080:${s.side ? 'ow-iw-40' : '(ow-iw)/2'}:0:${BG}`, `setpts=(PTS-STARTPTS)/${speed}`, `fps=${FPS}`,
     ...(s.hold ? [`tpad=stop_mode=clone:stop_duration=${s.length}`] : []),
     ...(s.side ? [draw(s.side, { size: 46, x: 90, y: '(984-text_h)/2', font: BOLD, align: 'L' })] : []),
     draw(s.caption, { size: 38, y: 984 + 27, font: BOLD })];
