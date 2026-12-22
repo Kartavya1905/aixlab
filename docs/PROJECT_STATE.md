@@ -1,7 +1,7 @@
 # Project state (updated 2026-12-22)
 
 - PROJECT_ROOT: `C:\Users\karta\Downloads\Claude Work\aixlab`
-- **Milestone 0: COMPLETE** (evidence: `docs/evidence/m0/`). Next: Milestone 1.
+- **Milestone 0: COMPLETE** (evidence: `docs/evidence/m0/`). 
 - Deadline: Codegeist closes 2026-12-22 12:00 pm PT. Owner decision: ignore the time limit, do what is best for the project.
 
 ## Milestone 0
@@ -31,3 +31,10 @@ Consequence: approvals must also work in AIxLab's own Jira panel, and the durabl
 - Zero budget: free or local resources only.
 - Port 3000 (used by the reference remote) may be taken by another local project; check before starting.
 - Always call Forge through `scripts/env.sh` (Git Bash) or `scripts/forge.cmd`: bare `forge` in Git Bash deletes the saved login (whoami.exe mismatch).
+
+## Milestone 1: COMPLETE
+- App AIxLab `ed88260e-efd1-49be-9c8c-72747f74b035`, development environment, installed on the demo site's Jira. Eligible for Runs on Atlassian.
+- Live on TD-2: panel loads, draft created from the work item and its real link, still there after reload. Evidence: `docs/evidence/m1/`.
+- 10 tests, type check, UI build and `forge lint` pass.
+- Work from `apps/forge`: `source ../../scripts/env.sh && npm run build && npm test && forge deploy -e development --non-interactive`.
+- For later: `rovo:mcp` apps need `app.rovo` metadata from 2027-01-05; agent connector push notifications make Jira call GetTask, a likely fix for the stale-reply finding.

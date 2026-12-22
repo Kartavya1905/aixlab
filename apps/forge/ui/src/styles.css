@@ -1,0 +1,20 @@
+/* Colours come from Atlassian design tokens so light and dark Jira both work. */
+:root { font-family: var(--ds-font-family-body, system-ui, sans-serif); font-size: 14px; line-height: 20px; color: var(--ds-text, #292a2e); }
+body { margin: 0; background: transparent; }
+main { padding: 4px 4px 12px; max-width: 72ch; }
+h2 { font-size: 16px; line-height: 20px; font-weight: 600; margin: 0 0 8px; }
+h3 { font-size: 14px; font-weight: 600; margin: 16px 0 4px; }
+p { margin: 0 0 12px; }
+ul { margin: 0 0 12px; padding-left: 20px; }
+.muted, .label { color: var(--ds-text-subtle, #505258); }
+.label { margin-bottom: 4px; font-size: 12px; line-height: 16px; }
+button { font: inherit; font-weight: 500; min-height: 32px; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--ds-border, #0b120e24); background: transparent; color: inherit; }
+button.primary { border-color: transparent; background: var(--ds-background-brand-bold, #1868db); color: var(--ds-text-inverse, #fff); }
+button.primary:hover { background: var(--ds-background-brand-bold-hovered, #1558bc); }
+button.link { min-height: 24px; padding: 2px 0; border: 0; color: var(--ds-link, #1868db); text-align: left; }
+button.link:hover { text-decoration: underline; }
+button:disabled { cursor: default; color: var(--ds-text-disabled, #080f214a); background: var(--ds-background-disabled, #17171708); }
+button:focus-visible { outline: 2px solid var(--ds-border-focused, #4688ec); outline-offset: 2px; }
+.notice { padding: 12px; margin-bottom: 12px; border-radius: 6px; background: var(--ds-background-danger, #ffeceb); }
+.notice p:last-child { margin: 0; }

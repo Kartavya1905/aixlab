@@ -1,0 +1,24 @@
+app:
+  id: ari:cloud:ecosystem::app/ed88260e-efd1-49be-9c8c-72747f74b035
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+modules:
+  jira:issuePanel:
+    - key: aixlab-panel
+      title: AIxLab
+      icon: resource:panel;icon.svg
+      resource: panel
+      resolver:
+        function: resolver
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: panel
+    path: ui/dist
+permissions:
+  scopes:
+    - read:jira-work # read the open work item and its links, as the current user
+    - storage:app # keep decisions in Forge-hosted storage
