@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# AIxLab shim: Forge CLI secures its login file using Windows' whoami.exe/icacls.exe.
+# Git Bash resolves whoami.exe to its own build; the check then fails and the CLI
+# DELETES the saved login. Put System32 first for the CLI process only.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+export PATH="/c/Windows/System32:$PATH"
+exec "$root/.tools/node_modules/.bin/forge" "$@"

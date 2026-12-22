@@ -21,3 +21,4 @@
 ## Constraints
 - Zero budget: free or local resources only.
 - Port 3000 (used by the reference remote) may be taken by another local project; check before starting.
+- Always call Forge through `scripts/env.sh` (Git Bash) or `scripts/forge.cmd`: bare `forge` in Git Bash deletes the saved login (whoami.exe mismatch).
